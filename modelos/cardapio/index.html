@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizzaria Fornalha — Pizza em forno a lenha em Criciúma</title>
+<meta name="description" content="Pizza em forno a lenha, massa de fermentação natural. Entrega em Criciúma e região. Peça pelo WhatsApp.">
+<meta name="theme-color" content="#7a1f1f">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pizzaria Fornalha">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Pizzaria Fornalha — Criciúma, SC">
+<meta property="og:description" content="Forno a lenha, massa de fermentação natural. Entrega até 23h. 4,8 no Google.">
+<meta property="og:image" content="og-modelo-2.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og-modelo-2.png">
+
+<!-- ====== PERSONALIZAÇÃO POR CLIENTE: só este bloco muda ====== -->
+<style>
+:root{
+  --marca:#7a1f1f;
+  --marca-escura:#4e1010;
+  --destaque:#e8a33d;
+  --zap:#1faf54;
+  --tinta:#211714;
+  --tinta-fraca:#6d5d58;
+  --linha:#ece2dd;
+  --fundo:#fffdfb;
+  --fundo-alt:#faf3ee;
+  --raio:14px;
+  --sombra:0 2px 10px rgba(60,25,20,.08);
+}
+</style>
+<!-- ============================================================ -->
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--tinta);background:var(--fundo);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:100%;max-width:980px;margin:0 auto;padding:0 20px}
+.demo{background:#211714;color:#fff;font-size:12.5px;text-align:center;padding:7px 16px}
+.demo b{color:var(--destaque)}
+
+.topo{position:sticky;top:0;z-index:50;background:rgba(255,253,251,.97);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
+.topo-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 20px;max-width:980px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--marca);letter-spacing:-.3px}
+.logo-mk{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--marca),#a83c2a);display:grid;place-items:center}
+.logo-mk svg{width:19px;height:19px;fill:#fff}
+.aberto{display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:#157a3c}
+.ponto{width:8px;height:8px;border-radius:50%;background:#1faf54;box-shadow:0 0 0 3px rgba(31,175,84,.2)}
+
+.capa{position:relative;background:linear-gradient(155deg,var(--marca-escura),var(--marca) 60%,#a83c2a);color:#fff;overflow:hidden}
+.capa::after{content:"";position:absolute;inset:0;opacity:.12;
+  background-image:radial-gradient(circle at 25% 30%,#fff 1.5px,transparent 1.5px),radial-gradient(circle at 72% 70%,#fff 1.2px,transparent 1.2px);
+  background-size:52px 52px,68px 68px}
+.capa-in{position:relative;z-index:2;padding:46px 20px 50px;max-width:980px;margin:0 auto;text-align:center}
+.selo{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);
+  padding:6px 13px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:18px}
+.selo svg{width:14px;height:14px;fill:var(--destaque)}
+.capa h1{font-size:clamp(30px,7.5vw,48px);line-height:1.1;font-weight:800;letter-spacing:-1.2px;margin-bottom:12px}
+.capa h1 span{color:var(--destaque)}
+.capa p.sub{font-size:clamp(16px,4.2vw,19px);opacity:.93;max-width:30rem;margin:0 auto 26px}
+.acoes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:15px 26px;border-radius:999px;
+  font-weight:700;font-size:16px;text-decoration:none;transition:transform .15s}
+.btn svg{width:19px;height:19px;fill:currentColor}
+.btn:hover{transform:translateY(-2px)}
+.btn-zap{background:var(--zap);color:#fff;box-shadow:0 6px 18px rgba(31,175,84,.36)}
+.btn-linha{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.42)}
+.btn-dest{background:var(--destaque);color:#3d2a08;box-shadow:0 6px 18px rgba(232,163,61,.4)}
+
+/* navegação do cardápio */
+.catnav{position:sticky;top:57px;z-index:40;background:var(--fundo-alt);border-bottom:1px solid var(--linha);
+  overflow-x:auto;-webkit-overflow-scrolling:touch}
+.catnav-in{display:flex;gap:8px;padding:11px 20px;max-width:980px;margin:0 auto;white-space:nowrap}
+.catnav a{flex:0 0 auto;padding:7px 15px;border-radius:999px;background:#fff;border:1px solid var(--linha);
+  font-size:14px;font-weight:700;text-decoration:none;color:var(--tinta-fraca)}
+.catnav a:hover{border-color:var(--marca);color:var(--marca)}
+
+section{padding:44px 0}
+.titulo{margin-bottom:22px}
+.titulo .olho{display:block;font-size:12.5px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:var(--destaque);margin-bottom:7px}
+.titulo h2{font-size:clamp(23px,5.4vw,30px);font-weight:800;letter-spacing:-.6px;line-height:1.2}
+.titulo p{color:var(--tinta-fraca);font-size:15.5px;margin-top:6px}
+
+/* itens do cardápio */
+.itens{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;background:#fff}
+.item{display:flex;gap:14px;padding:16px 18px;border-bottom:1px solid var(--linha);align-items:flex-start}
+.item:last-child{border-bottom:0}
+.item-foto{width:66px;height:66px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;
+  background:linear-gradient(135deg,#f0e2d6,#dcc6b4);color:#9a7f6c}
+.item-foto svg{width:24px;height:24px;fill:currentColor;opacity:.6}
+.item-txt{flex:1;min-width:0}
+.item-nome{font-weight:700;font-size:16px;line-height:1.3;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+  background:var(--destaque);color:#3d2a08}
+.item-desc{font-size:14px;color:var(--tinta-fraca);margin-top:3px}
+.item-preco{font-weight:800;font-size:16.5px;color:var(--marca);white-space:nowrap;text-align:right}
+.item-preco small{display:block;font-size:12px;font-weight:600;color:var(--tinta-fraca)}
+
+.faixa{background:var(--marca-escura);color:#fff;text-align:center;padding:30px 20px}
+.faixa p{font-size:17px;max-width:32rem;margin:0 auto 18px}
+
+/* atendimento */
+.atend{background:var(--fundo-alt)}
+.blocos{display:grid;grid-template-columns:1fr;gap:14px}
+.bloco{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);padding:20px;box-shadow:var(--sombra)}
+.bloco h3{font-size:15.5px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.bloco h3 svg{width:17px;height:17px;fill:var(--marca)}
+.hora{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--linha);font-size:14.5px}
+.hora:last-child{border-bottom:0}
+.hora span:last-child{color:var(--tinta-fraca)}
+.hora.hoje{font-weight:700}
+.hora.hoje span:last-child{color:#157a3c}
+.end{font-size:14.5px;color:var(--tinta-fraca);line-height:1.6;margin-bottom:14px}
+.mapa-btn{display:inline-flex;align-items:center;gap:8px;background:var(--marca);color:#fff;padding:10px 17px;
+  border-radius:999px;font-weight:700;font-size:14px;text-decoration:none}
+.mapa-btn svg{width:15px;height:15px;fill:currentColor}
+
+footer{background:#211714;color:rgba(255,255,255,.6);padding:30px 20px 96px;font-size:13.6px}
+.foot-in{max-width:980px;margin:0 auto}
+.foot-nome{color:#fff;font-weight:800;font-size:16.5px;margin-bottom:6px}
+footer a{color:rgba(255,255,255,.82);text-decoration:none}
+.foot-sep{border-top:1px solid rgba(255,255,255,.12);padding-top:15px;margin-top:16px;font-size:12.5px;line-height:1.6}
+
+.flutua{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;
+  background:var(--zap);color:#fff;padding:14px 20px 14px 16px;border-radius:999px;font-weight:700;font-size:15.5px;
+  text-decoration:none;box-shadow:0 8px 26px rgba(31,175,84,.45)}
+.flutua svg{width:23px;height:23px;fill:#fff}
+.flutua b{display:none}
+
+@media (min-width:640px){
+  .itens{grid-template-columns:repeat(2,1fr)}
+  .item{border-right:1px solid var(--linha)}
+  .item:nth-child(even){border-right:0}
+  .blocos{grid-template-columns:repeat(3,1fr)}
+  .flutua b{display:inline}
+  section{padding:54px 0}
+}
+</style>
+</head>
+<body>
+
+<div class="demo">Modelo demonstrativo &mdash; <b>Cardápio</b> &middot; negócio fictício, usado só para mostrar o padrão de entrega</div>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="logo">
+      <span class="logo-mk"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+      Fornalha
+    </div>
+    <div class="aberto"><span class="ponto"></span> Aberto até 23h</div>
+  </div>
+</header>
+
+<section class="capa">
+  <div class="capa-in">
+    <span class="selo">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg>
+      4,8 no Google &middot; 287 avaliações
+    </span>
+    <h1>Forno a lenha,<br><span>massa de 48 horas</span></h1>
+    <p class="sub">Pizza de fermentação natural, assada na hora. Entrega em Criciúma e bairros, até as 23h.</p>
+    <div class="acoes">
+      <a class="btn btn-zap" href="https://wa.me/554899990000?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido." target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4zm-3.4 4c-.3 0-.6.1-.8.4-.3.3-.8.9-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.5 2.4 3.8 3.3 1.9.8 2.3.6 2.7.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.7-1.1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.5c-.2-.4-.4-.4-.5-.4z"/></svg>
+        Pedir pelo WhatsApp
+      </a>
+      <a class="btn btn-linha" href="#cardapio">Ver o cardápio</a>
+    </div>
+  </div>
+</section>
+
+<nav class="catnav">
+  <div class="catnav-in">
+    <a href="#tradicionais">Tradicionais</a>
+    <a href="#especiais">Especiais</a>
+    <a href="#doces">Doces</a>
+    <a href="#bebidas">Bebidas</a>
+    <a href="#atendimento">Horários</a>
+  </div>
+</nav>
+
+<section id="cardapio" style="padding-bottom:12px">
+  <div class="wrap">
+    <div class="titulo" id="tradicionais">
+      <span class="olho">Cardápio</span>
+      <h2>Tradicionais</h2>
+      <p>Grande, 8 fatias. Broto sai por R$ 10 a menos.</p>
+    </div>
+    <div class="itens">
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Mussarela</div>
+          <div class="item-desc">Molho de tomate italiano, mussarela, orégano e azeitona</div>
+        </div>
+        <div class="item-preco">R$ 49<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Calabresa <span class="tag">mais pedida</span></div>
+          <div class="item-desc">Calabresa fatiada, cebola roxa e azeitona preta</div>
+        </div>
+        <div class="item-preco">R$ 52<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Portuguesa</div>
+          <div class="item-desc">Presunto, ovo, cebola, ervilha, mussarela e azeitona</div>
+        </div>
+        <div class="item-preco">R$ 56<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Frango com catupiry</div>
+          <div class="item-desc">Frango desfiado temperado, catupiry original e milho</div>
+        </div>
+        <div class="item-preco">R$ 58<small>grande</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="especiais" style="padding-top:28px;padding-bottom:12px">
+  <div class="wrap">
+    <div class="titulo"><h2>Especiais da casa</h2></div>
+    <div class="itens">
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Fornalha <span class="tag">da casa</span></div>
+          <div class="item-desc">Costela desfiada 12 horas, cebola caramelizada e provolone</div>
+        </div>
+        <div class="item-preco">R$ 72<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Búfala e pesto</div>
+          <div class="item-desc">Mussarela de búfala, tomate confit, pesto de manjericão</div>
+        </div>
+        <div class="item-preco">R$ 69<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Linguiça artesanal</div>
+          <div class="item-desc">Linguiça da colônia, pimentão assado e mussarela defumada</div>
+        </div>
+        <div class="item-preco">R$ 66<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Vegetariana</div>
+          <div class="item-desc">Abobrinha, berinjela, pimentão, cebola roxa e ricota</div>
+        </div>
+        <div class="item-preco">R$ 61<small>grande</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="doces" style="padding-top:28px;padding-bottom:12px">
+  <div class="wrap">
+    <div class="titulo"><h2>Doces</h2></div>
+    <div class="itens">
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Chocolate com morango</div>
+          <div class="item-desc">Chocolate meio amargo derretido e morango fatiado</div>
+        </div>
+        <div class="item-preco">R$ 54<small>grande</small></div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M12 2L2 8l10 14L22 8zm0 3.3L18.4 8H5.6z"/></svg></span>
+        <div class="item-txt">
+          <div class="item-nome">Banana com canela</div>
+          <div class="item-desc">Banana, açúcar, canela e leite condensado</div>
+        </div>
+        <div class="item-preco">R$ 49<small>grande</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bebidas" style="padding-top:28px">
+  <div class="wrap">
+    <div class="titulo"><h2>Bebidas</h2></div>
+    <div class="itens">
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M7 2h10l-1 19a1 1 0 01-1 1H9a1 1 0 01-1-1zm2.2 2l.2 4h5.2l.2-4z"/></svg></span>
+        <div class="item-txt"><div class="item-nome">Refrigerante 2L</div><div class="item-desc">Coca, Guaraná ou Fanta</div></div>
+        <div class="item-preco">R$ 14</div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M7 2h10l-1 19a1 1 0 01-1 1H9a1 1 0 01-1-1zm2.2 2l.2 4h5.2l.2-4z"/></svg></span>
+        <div class="item-txt"><div class="item-nome">Cerveja long neck</div><div class="item-desc">Heineken, Original ou Budweiser</div></div>
+        <div class="item-preco">R$ 12</div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M7 2h10l-1 19a1 1 0 01-1 1H9a1 1 0 01-1-1zm2.2 2l.2 4h5.2l.2-4z"/></svg></span>
+        <div class="item-txt"><div class="item-nome">Suco natural 500ml</div><div class="item-desc">Laranja, maracujá ou abacaxi com hortelã</div></div>
+        <div class="item-preco">R$ 13</div>
+      </div>
+      <div class="item">
+        <span class="item-foto"><svg viewBox="0 0 24 24"><path d="M7 2h10l-1 19a1 1 0 01-1 1H9a1 1 0 01-1-1zm2.2 2l.2 4h5.2l.2-4z"/></svg></span>
+        <div class="item-txt"><div class="item-nome">Água com gás</div><div class="item-desc">500ml</div></div>
+        <div class="item-preco">R$ 6</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="faixa">
+  <p>Pedido pelo WhatsApp, sem aplicativo e sem taxa de plataforma. Entrega em até 50 minutos nos bairros centrais.</p>
+  <a class="btn btn-dest" href="https://wa.me/554899990000?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido." target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4z"/></svg>
+    Fazer meu pedido
+  </a>
+</div>
+
+<section class="atend" id="atendimento">
+  <div class="wrap">
+    <div class="titulo"><span class="olho">Atendimento</span><h2>Horário, entrega e endereço</h2></div>
+    <div class="blocos">
+      <div class="bloco">
+        <h3><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 5v5.6l4 2.4-1 1.6-5-3V7z"/></svg> Horário</h3>
+        <div class="hora hoje"><span>Terça a domingo</span><span>18h &ndash; 23h</span></div>
+        <div class="hora"><span>Sexta e sábado</span><span>18h &ndash; 00h</span></div>
+        <div class="hora"><span>Segunda</span><span>Fechado</span></div>
+      </div>
+      <div class="bloco">
+        <h3><svg viewBox="0 0 24 24"><path d="M3 7h11v7H3zm12 2h3.5l2.5 3v2h-6zM6.5 19a1.5 1.5 0 110-3 1.5 1.5 0 010 3zm11 0a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg> Entrega</h3>
+        <div class="hora"><span>Bairros centrais</span><span>R$ 6</span></div>
+        <div class="hora"><span>Demais bairros</span><span>R$ 9 a R$ 14</span></div>
+        <div class="hora"><span>Retirada no balcão</span><span>Grátis</span></div>
+      </div>
+      <div class="bloco">
+        <h3><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 4.5A2.5 2.5 0 1112 11a2.5 2.5 0 010-4.5z"/></svg> Onde estamos</h3>
+        <p class="end">Rua das Palmeiras, 980<br>Centro, Criciúma &mdash; SC</p>
+        <a class="mapa-btn" href="https://www.google.com/maps/search/?api=1&amp;query=Centro%2C+Crici%C3%BAma+-+SC" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z"/></svg> Abrir no Maps
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-in">
+    <div class="foot-nome">Pizzaria Fornalha</div>
+    Rua das Palmeiras, 980 &mdash; Centro, Criciúma &mdash; SC<br>
+    <a href="tel:+554899990000">(48) 99999-0000</a> &middot;
+    <a href="https://wa.me/554899990000" target="_blank" rel="noopener">WhatsApp</a>
+    <div class="foot-sep">
+      Modelo demonstrativo de site. Estabelecimento fictício, criado apenas para exibir o padrão de entrega &mdash; não corresponde a nenhum negócio real. Preços ilustrativos.
+    </div>
+  </div>
+</footer>
+
+<a class="flutua" href="https://wa.me/554899990000?text=Ol%C3%A1!%20Quero%20fazer%20um%20pedido." target="_blank" rel="noopener" aria-label="Pedir no WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4zm-3.4 4c-.3 0-.6.1-.8.4-.3.3-.8.9-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.5 2.4 3.8 3.3 1.9.8 2.3.6 2.7.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.7-1.1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.5c-.2-.4-.4-.4-.5-.4z"/></svg>
+  <b>Pedir no WhatsApp</b>
+</a>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Restaurant",
+  "name":"Pizzaria Fornalha",
+  "servesCuisine":"Pizza",
+  "description":"Pizza em forno a lenha com massa de fermentação natural, em Criciúma.",
+  "telephone":"+55-48-99999-0000",
+  "priceRange":"$$",
+  "address":{"@type":"PostalAddress","streetAddress":"Rua das Palmeiras, 980","addressLocality":"Criciúma","addressRegion":"SC","postalCode":"88800-000","addressCountry":"BR"},
+  "aggregateRating":{"@type":"AggregateRating","ratingValue":"4.8","reviewCount":"287"},
+  "openingHoursSpecification":[
+    {"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Wednesday","Thursday","Sunday"],"opens":"18:00","closes":"23:00"},
+    {"@type":"OpeningHoursSpecification","dayOfWeek":["Friday","Saturday"],"opens":"18:00","closes":"00:00"}
+  ]
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Vértice — Barbearia em Criciúma</title>
+<meta name="description" content="Corte, barba e tratamento capilar em Criciúma. Agendamento pelo WhatsApp. Veja os trabalhos.">
+<meta name="theme-color" content="#111417">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Studio Vértice">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Studio Vértice — Barbearia em Criciúma">
+<meta property="og:description" content="Corte, barba e tratamento capilar. Agendamento pelo WhatsApp. 5,0 no Google.">
+<meta property="og:image" content="og-modelo-3.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="og-modelo-3.png">
+
+<!-- ====== PERSONALIZAÇÃO POR CLIENTE: só este bloco muda ====== -->
+<style>
+:root{
+  --marca:#c8a24a;
+  --fundo:#111417;
+  --fundo-alt:#171b1f;
+  --cartao:#1d2226;
+  --tinta:#f2f0ec;
+  --tinta-fraca:#9aa3aa;
+  --linha:#2a3036;
+  --zap:#1faf54;
+  --raio:12px;
+}
+</style>
+<!-- ============================================================ -->
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--fundo);color:var(--tinta);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:100%;max-width:1040px;margin:0 auto;padding:0 20px}
+.demo{background:#000;color:#cfd6dc;font-size:12.5px;text-align:center;padding:7px 16px}
+.demo b{color:var(--marca)}
+
+.topo{position:sticky;top:0;z-index:50;background:rgba(17,20,23,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--linha)}
+.topo-in{display:flex;align-items:center;justify-content:space-between;padding:13px 20px;max-width:1040px;margin:0 auto}
+.logo{font-weight:800;font-size:16px;letter-spacing:3px;text-transform:uppercase;color:var(--marca)}
+.topo-nav{display:none;gap:26px;font-size:13.5px;font-weight:600;letter-spacing:.6px;text-transform:uppercase}
+.topo-nav a{text-decoration:none;color:var(--tinta-fraca)}
+.topo-nav a:hover{color:var(--marca)}
+
+/* capa em tela cheia */
+.capa{min-height:78vh;display:grid;place-items:center;text-align:center;padding:60px 20px;position:relative;
+  background:radial-gradient(ellipse at 50% 0%,#232a30,var(--fundo) 70%)}
+.capa::before{content:"";position:absolute;inset:0;opacity:.07;
+  background-image:repeating-linear-gradient(45deg,#fff 0 1px,transparent 1px 14px)}
+.capa-in{position:relative;z-index:2;max-width:40rem}
+.olho-capa{font-size:12.5px;font-weight:800;letter-spacing:3.5px;text-transform:uppercase;color:var(--marca);margin-bottom:18px}
+.capa h1{font-size:clamp(34px,9vw,62px);line-height:1.04;font-weight:800;letter-spacing:-1.6px;margin-bottom:16px}
+.capa p{font-size:clamp(16px,4.2vw,19px);color:var(--tinta-fraca);margin-bottom:30px}
+.acoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:15px 28px;border-radius:999px;
+  font-weight:700;font-size:15.5px;text-decoration:none;transition:transform .15s}
+.btn svg{width:19px;height:19px;fill:currentColor}
+.btn:hover{transform:translateY(-2px)}
+.btn-zap{background:var(--zap);color:#fff;box-shadow:0 6px 20px rgba(31,175,84,.34)}
+.btn-ouro{background:var(--marca);color:#1a1409}
+.btn-linha{border:1.5px solid var(--linha);color:var(--tinta)}
+
+section{padding:58px 0}
+.titulo{margin-bottom:28px}
+.titulo .olho{display:block;font-size:12px;font-weight:800;letter-spacing:2.6px;text-transform:uppercase;color:var(--marca);margin-bottom:9px}
+.titulo h2{font-size:clamp(25px,6vw,36px);font-weight:800;letter-spacing:-.8px;line-height:1.15}
+.titulo p{color:var(--tinta-fraca);font-size:15.5px;margin-top:8px;max-width:34rem}
+
+/* galeria grande */
+.galeria{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.g{position:relative;aspect-ratio:3/4;border-radius:var(--raio);overflow:hidden;display:grid;place-items:center;
+  border:1px solid var(--linha)}
+.g:nth-child(1){background:linear-gradient(145deg,#2b3339,#1a2024)}
+.g:nth-child(2){background:linear-gradient(145deg,#32383d,#1d2328)}
+.g:nth-child(3){background:linear-gradient(145deg,#272e34,#191e22)}
+.g:nth-child(4){background:linear-gradient(145deg,#2f363c,#1c2126)}
+.g:nth-child(5){background:linear-gradient(145deg,#2a3137,#181d21)}
+.g:nth-child(6){background:linear-gradient(145deg,#343b41,#1e2429)}
+.g.alta{aspect-ratio:3/4}
+.g-mk{text-align:center;color:#6d7880}
+.g-mk svg{width:30px;height:30px;fill:currentColor;opacity:.55;margin:0 auto 7px}
+.g-mk span{font-size:11px;font-weight:700;letter-spacing:.6px;display:block;line-height:1.4;text-transform:uppercase}
+
+/* antes e depois */
+.ad{display:grid;grid-template-columns:1fr;gap:14px}
+.ad-par{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+.ad-fotos{display:grid;grid-template-columns:1fr 1fr}
+.ad-f{aspect-ratio:1/1;display:grid;place-items:center;position:relative;border-right:1px solid var(--linha)}
+.ad-f:last-child{border-right:0}
+.ad-f.antes{background:linear-gradient(145deg,#272d32,#191d21)}
+.ad-f.depois{background:linear-gradient(145deg,#39414a,#232a31)}
+.ad-rot{position:absolute;top:10px;left:10px;font-size:10.5px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;
+  padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.55);color:var(--tinta)}
+.ad-f.depois .ad-rot{background:var(--marca);color:#1a1409}
+.ad-leg{padding:13px 16px;font-size:14px;color:var(--tinta-fraca);border-top:1px solid var(--linha)}
+.ad-leg b{color:var(--tinta)}
+
+/* serviços simples */
+.servs{display:grid;grid-template-columns:1fr;gap:0;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+.sv{display:flex;justify-content:space-between;gap:14px;padding:15px 18px;border-bottom:1px solid var(--linha);background:var(--cartao)}
+.sv:last-child{border-bottom:0}
+.sv-n{font-weight:700;font-size:15.5px}
+.sv-d{font-size:13.5px;color:var(--tinta-fraca);margin-top:2px}
+.sv-p{font-weight:800;color:var(--marca);white-space:nowrap;font-size:16px}
+
+/* sobre */
+.sobre{background:var(--fundo-alt)}
+.sobre-in{display:grid;grid-template-columns:1fr;gap:26px;align-items:center}
+.sobre p{color:var(--tinta-fraca);font-size:16px;margin-bottom:13px}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.n{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--raio);padding:15px 10px;text-align:center}
+.n b{display:block;font-size:24px;font-weight:800;color:var(--marca);letter-spacing:-.6px}
+.n span{font-size:12px;color:var(--tinta-fraca);font-weight:600}
+
+/* avaliações */
+.avs{display:grid;grid-template-columns:1fr;gap:13px}
+.av{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--raio);padding:19px}
+.est{display:flex;gap:2px;margin-bottom:10px}
+.est svg{width:15px;height:15px;fill:var(--marca)}
+.av p{font-size:14.8px;margin-bottom:12px}
+.av-q{display:flex;align-items:center;gap:10px}
+.av-i{width:34px;height:34px;border-radius:50%;background:var(--marca);color:#1a1409;display:grid;place-items:center;font-weight:800;font-size:13px}
+.av-n{font-weight:700;font-size:14px}
+.av-o{font-size:12px;color:var(--tinta-fraca)}
+
+/* contato */
+.contato{background:var(--fundo-alt)}
+.cx{display:grid;grid-template-columns:1fr;gap:14px}
+.cb{background:var(--cartao);border:1px solid var(--linha);border-radius:var(--raio);padding:20px}
+.cb h3{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;gap:9px;align-items:center}
+.cb h3 svg{width:17px;height:17px;fill:var(--marca)}
+.hr{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--linha);font-size:14.5px}
+.hr:last-child{border-bottom:0}
+.hr span:last-child{color:var(--tinta-fraca)}
+.hr.hoje span:last-child{color:#5fe08f;font-weight:700}
+.end{font-size:14.5px;color:var(--tinta-fraca);line-height:1.6;margin-bottom:14px}
+.mp{display:inline-flex;align-items:center;gap:8px;background:var(--marca);color:#1a1409;padding:10px 17px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none}
+.mp svg{width:15px;height:15px;fill:currentColor}
+
+footer{background:#0b0d0f;color:var(--tinta-fraca);padding:30px 20px 96px;font-size:13.5px}
+.fi{max-width:1040px;margin:0 auto}
+.fn{color:var(--marca);font-weight:800;font-size:15px;letter-spacing:2.5px;text-transform:uppercase;margin-bottom:8px}
+footer a{color:var(--tinta)}
+.fs{border-top:1px solid var(--linha);padding-top:15px;margin-top:16px;font-size:12.5px;line-height:1.6}
+
+.flutua{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;
+  background:var(--zap);color:#fff;padding:14px 20px 14px 16px;border-radius:999px;font-weight:700;font-size:15.5px;
+  text-decoration:none;box-shadow:0 8px 26px rgba(31,175,84,.45)}
+.flutua svg{width:23px;height:23px;fill:#fff}
+.flutua b{display:none}
+
+@media (min-width:640px){
+  .galeria{grid-template-columns:repeat(3,1fr)}
+  .ad{grid-template-columns:repeat(2,1fr)}
+  .avs{grid-template-columns:repeat(3,1fr)}
+  .cx{grid-template-columns:repeat(2,1fr)}
+  .flutua b{display:inline}
+}
+@media (min-width:900px){
+  .topo-nav{display:flex}
+  .sobre-in{grid-template-columns:1fr 1fr;gap:44px}
+}
+</style>
+</head>
+<body>
+
+<div class="demo">Modelo demonstrativo &mdash; <b>Portfólio</b> &middot; negócio fictício, usado só para mostrar o padrão de entrega</div>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="logo">Vértice</div>
+    <nav class="topo-nav">
+      <a href="#trabalhos">Trabalhos</a>
+      <a href="#antesdepois">Antes e depois</a>
+      <a href="#servicos">Serviços</a>
+      <a href="#contato">Contato</a>
+    </nav>
+  </div>
+</header>
+
+<section class="capa">
+  <div class="capa-in">
+    <div class="olho-capa">Barbearia · Criciúma · SC</div>
+    <h1>Corte que fica bom<br>na segunda também</h1>
+    <p>Studio de barbearia no Centro. Atendimento com hora marcada, sem fila e sem espera.</p>
+    <div class="acoes">
+      <a class="btn btn-zap" href="https://wa.me/554899990000?text=Ol%C3%A1!%20Quero%20agendar%20um%20hor%C3%A1rio." target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4zm-3.4 4c-.3 0-.6.1-.8.4-.3.3-.8.9-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.5 2.4 3.8 3.3 1.9.8 2.3.6 2.7.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.7-1.1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.5c-.2-.4-.4-.4-.5-.4z"/></svg>
+        Agendar horário
+      </a>
+      <a class="btn btn-linha" href="#trabalhos">Ver trabalhos</a>
+    </div>
+  </div>
+</section>
+
+<section id="trabalhos">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Trabalhos</span>
+      <h2>O que sai daqui</h2>
+      <p>Fotos dos atendimentos, publicadas no perfil do Google.</p>
+    </div>
+    <div class="galeria">
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>foto do<br>negócio</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="antesdepois" style="background:var(--fundo-alt)">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Antes e depois</span>
+      <h2>A diferença de uma hora</h2>
+      <p>Mesma pessoa, mesmo dia. É o que mais convence quem nunca veio.</p>
+    </div>
+    <div class="ad">
+      <div class="ad-par">
+        <div class="ad-fotos">
+          <div class="ad-f antes"><span class="ad-rot">Antes</span></div>
+          <div class="ad-f depois"><span class="ad-rot">Depois</span></div>
+        </div>
+        <div class="ad-leg"><b>Corte social + barba desenhada</b> &middot; 50 minutos</div>
+      </div>
+      <div class="ad-par">
+        <div class="ad-fotos">
+          <div class="ad-f antes"><span class="ad-rot">Antes</span></div>
+          <div class="ad-f depois"><span class="ad-rot">Depois</span></div>
+        </div>
+        <div class="ad-leg"><b>Platinado e hidratação</b> &middot; 2 horas</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="servicos">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Serviços</span>
+      <h2>Tabela</h2>
+    </div>
+    <div class="servs">
+      <div class="sv"><div><div class="sv-n">Corte masculino</div><div class="sv-d">Máquina, tesoura e finalização</div></div><div class="sv-p">R$ 55</div></div>
+      <div class="sv"><div><div class="sv-n">Barba completa</div><div class="sv-d">Toalha quente, navalha e balm</div></div><div class="sv-p">R$ 45</div></div>
+      <div class="sv"><div><div class="sv-n">Corte + barba</div><div class="sv-d">O combo da casa</div></div><div class="sv-p">R$ 90</div></div>
+      <div class="sv"><div><div class="sv-n">Platinado</div><div class="sv-d">Descoloração e matização</div></div><div class="sv-p">R$ 180</div></div>
+      <div class="sv"><div><div class="sv-n">Hidratação capilar</div><div class="sv-d">Tratamento profundo</div></div><div class="sv-p">R$ 60</div></div>
+      <div class="sv"><div><div class="sv-n">Corte infantil</div><div class="sv-d">Até 10 anos</div></div><div class="sv-p">R$ 45</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sobre">
+  <div class="wrap sobre-in">
+    <div>
+      <div class="titulo"><span class="olho">O studio</span><h2>Quem corta</h2></div>
+      <p>O Vértice abriu em 2019 no Centro de Criciúma, com dois cadeiras e hora marcada. A ideia era simples: ninguém devia esperar em pé para cortar cabelo.</p>
+      <p>Hoje são quatro barbeiros, mesma regra. Você escolhe o horário pelo WhatsApp, chega e senta.</p>
+      <div class="nums">
+        <div class="n"><b>7</b><span>anos</span></div>
+        <div class="n"><b>4</b><span>barbeiros</span></div>
+        <div class="n"><b>5,0</b><span>no Google</span></div>
+      </div>
+    </div>
+    <div class="galeria" style="grid-template-columns:repeat(2,1fr)">
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>equipe</span></div></div>
+      <div class="g"><div class="g-mk"><svg viewBox="0 0 24 24"><path d="M4 5h16a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V6a1 1 0 011-1zm1 2v8.6l3.6-3.6 3 3L15 11l4 4V7z"/></svg><span>o studio</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="titulo"><span class="olho">Avaliações</span><h2>O que dizem no Google</h2></div>
+    <div class="avs">
+      <div class="av">
+        <div class="est"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg></div>
+        <p>Marquei pelo WhatsApp às 19h, sentei 19h. Nunca mais volto em barbearia de fila.</p>
+        <div class="av-q"><span class="av-i">RG</span><div><div class="av-n">Rafael G.</div><div class="av-o">no Google · há 3 semanas</div></div></div>
+      </div>
+      <div class="av">
+        <div class="est"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg></div>
+        <p>Fiz platinado pela primeira vez e o cabelo não quebrou. Explicaram o cuidado em casa direitinho.</p>
+        <div class="av-q"><span class="av-i">LM</span><div><div class="av-n">Lucas M.</div><div class="av-o">no Google · há 1 mês</div></div></div>
+      </div>
+      <div class="av">
+        <div class="est"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg><svg viewBox="0 0 24 24"><path d="M12 2l3 6.3 6.9 1-5 4.9 1.2 6.8-6.1-3.2L5.9 21 7.1 14.2l-5-4.9 6.9-1z"/></svg></div>
+        <p>Levo meu filho de 6 anos e ele não chora. Isso já valeria cinco estrelas.</p>
+        <div class="av-q"><span class="av-i">DP</span><div><div class="av-n">Diego P.</div><div class="av-o">no Google · há 2 meses</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="contato" id="contato">
+  <div class="wrap">
+    <div class="titulo"><span class="olho">Contato</span><h2>Horário e endereço</h2></div>
+    <div class="cx">
+      <div class="cb">
+        <h3><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 5v5.6l4 2.4-1 1.6-5-3V7z"/></svg> Horário</h3>
+        <div class="hr hoje"><span>Terça a sexta</span><span>9h &ndash; 20h</span></div>
+        <div class="hr"><span>Sábado</span><span>8h &ndash; 18h</span></div>
+        <div class="hr"><span>Domingo e segunda</span><span>Fechado</span></div>
+      </div>
+      <div class="cb">
+        <h3><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7zm0 4.5A2.5 2.5 0 1112 11a2.5 2.5 0 010-4.5z"/></svg> Endereço</h3>
+        <p class="end">Rua das Palmeiras, 310 &mdash; sala 4<br>Centro, Criciúma &mdash; SC</p>
+        <a class="mp" href="https://www.google.com/maps/search/?api=1&amp;query=Centro%2C+Crici%C3%BAma+-+SC" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z"/></svg> Abrir no Maps
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="fi">
+    <div class="fn">Studio Vértice</div>
+    Rua das Palmeiras, 310 &mdash; Centro, Criciúma &mdash; SC<br>
+    <a href="tel:+554899990000">(48) 99999-0000</a> &middot;
+    <a href="https://wa.me/554899990000" target="_blank" rel="noopener">WhatsApp</a>
+    <div class="fs">Modelo demonstrativo de site. Estabelecimento fictício, criado apenas para exibir o padrão de entrega &mdash; não corresponde a nenhum negócio real. Preços ilustrativos.</div>
+  </div>
+</footer>
+
+<a class="flutua" href="https://wa.me/554899990000?text=Ol%C3%A1!%20Quero%20agendar%20um%20hor%C3%A1rio." target="_blank" rel="noopener" aria-label="Agendar no WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4zm-3.4 4c-.3 0-.6.1-.8.4-.3.3-.8.9-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.5 2.4 3.8 3.3 1.9.8 2.3.6 2.7.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.7-1.1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.5c-.2-.4-.4-.4-.5-.4z"/></svg>
+  <b>Agendar</b>
+</a>
+
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"HairSalon",
+  "name":"Studio Vértice",
+  "description":"Barbearia com hora marcada no Centro de Criciúma.",
+  "telephone":"+55-48-99999-0000",
+  "priceRange":"$$",
+  "address":{"@type":"PostalAddress","streetAddress":"Rua das Palmeiras, 310 - sala 4","addressLocality":"Criciúma","addressRegion":"SC","postalCode":"88800-000","addressCountry":"BR"},
+  "aggregateRating":{"@type":"AggregateRating","ratingValue":"5.0","reviewCount":"164"},
+  "openingHoursSpecification":[
+    {"@type":"OpeningHoursSpecification","dayOfWeek":["Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"20:00"},
+    {"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"08:00","closes":"18:00"}
+  ]
+}
+</script>
+
+</body>
+</html>

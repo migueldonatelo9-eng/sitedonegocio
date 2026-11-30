@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site do Negócio — Site pronto para o seu negócio, por R$ 297</title>
+<meta name="description" content="Site profissional para negócio local em Criciúma e região. R$ 297 na entrega, R$ 147 por ano. Pronto em 2 dias úteis.">
+<meta name="theme-color" content="#14213d">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Site do Negócio">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Site do Negócio — site pronto por R$ 297">
+<meta property="og:description" content="Site profissional para negócio local. R$ 297 na entrega, R$ 147 por ano. No ar em 2 dias úteis.">
+<meta name="twitter:card" content="summary_large_image">
+
+<style>
+:root{
+  --marca:#14213d;
+  --marca2:#223a68;
+  --dest:#fca311;
+  --zap:#1faf54;
+  --tinta:#15192a;
+  --fraca:#5d6880;
+  --linha:#e4e8ef;
+  --fundo:#fff;
+  --alt:#f6f8fb;
+  --raio:14px;
+  --sombra:0 2px 12px rgba(20,33,61,.08);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--tinta);background:var(--fundo);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:100%;max-width:1020px;margin:0 auto;padding:0 20px}
+
+.topo{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
+.topo-in{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;max-width:1020px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16.5px;color:var(--marca);letter-spacing:-.3px}
+.logo-mk{width:33px;height:33px;border-radius:9px;background:linear-gradient(135deg,var(--marca),var(--marca2));display:grid;place-items:center}
+.logo-mk svg{width:18px;height:18px;fill:var(--dest)}
+.topo-cta{background:var(--zap);color:#fff;padding:9px 17px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none}
+
+.capa{background:linear-gradient(155deg,var(--marca),var(--marca2) 70%,#2e4f87);color:#fff;position:relative;overflow:hidden}
+.capa::after{content:"";position:absolute;inset:0;opacity:.13;
+  background-image:radial-gradient(circle at 18% 28%,#fff 1.5px,transparent 1.5px),radial-gradient(circle at 76% 70%,#fff 1.2px,transparent 1.2px);
+  background-size:48px 48px,64px 64px}
+.capa-in{position:relative;z-index:2;padding:56px 20px 60px;max-width:1020px;margin:0 auto;text-align:center}
+.selo{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);
+  padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;margin-bottom:20px}
+.capa h1{font-size:clamp(31px,7.5vw,50px);line-height:1.08;font-weight:800;letter-spacing:-1.3px;margin-bottom:16px}
+.capa h1 span{color:var(--dest)}
+.capa p{font-size:clamp(16px,4.2vw,19.5px);opacity:.93;max-width:34rem;margin:0 auto 30px}
+.acoes{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:15px 27px;border-radius:999px;
+  font-weight:700;font-size:16px;text-decoration:none;transition:transform .15s}
+.btn svg{width:19px;height:19px;fill:currentColor}
+.btn:hover{transform:translateY(-2px)}
+.btn-zap{background:var(--zap);color:#fff;box-shadow:0 6px 20px rgba(31,175,84,.36)}
+.btn-linha{background:rgba(255,255,255,.12);color:#fff;border:1.5px solid rgba(255,255,255,.4)}
+.btn-dest{background:var(--dest);color:#3a2600;box-shadow:0 6px 20px rgba(252,163,17,.36)}
+
+section{padding:54px 0}
+.titulo{text-align:center;max-width:36rem;margin:0 auto 32px}
+.titulo .olho{display:block;font-size:12.5px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--dest);margin-bottom:8px}
+.titulo h2{font-size:clamp(24px,5.6vw,34px);font-weight:800;letter-spacing:-.8px;line-height:1.18}
+.titulo p{color:var(--fraca);font-size:16px;margin-top:9px}
+
+.passos{display:grid;grid-template-columns:1fr;gap:16px;counter-reset:p}
+.passo{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);padding:22px;box-shadow:var(--sombra);position:relative}
+.passo::before{counter-increment:p;content:counter(p);position:absolute;top:-13px;left:22px;width:28px;height:28px;border-radius:50%;
+  background:var(--marca);color:var(--dest);display:grid;place-items:center;font-weight:800;font-size:14px}
+.passo h3{font-size:17px;font-weight:700;margin:6px 0 7px}
+.passo p{font-size:14.8px;color:var(--fraca)}
+
+.modelos{display:grid;grid-template-columns:1fr;gap:16px}
+.mod{display:block;text-decoration:none;background:#fff;border:1px solid var(--linha);border-radius:var(--raio);
+  overflow:hidden;box-shadow:var(--sombra);transition:transform .18s,box-shadow .18s}
+.mod:hover{transform:translateY(-4px);box-shadow:0 12px 32px rgba(20,33,61,.14)}
+.mod-top{height:112px;display:grid;place-items:center;color:#fff;font-weight:800;letter-spacing:-.4px;font-size:19px}
+.m1 .mod-top{background:linear-gradient(135deg,#0f3d5c,#1d6a94)}
+.m2 .mod-top{background:linear-gradient(135deg,#4e1010,#a83c2a)}
+.m3 .mod-top{background:linear-gradient(135deg,#111417,#3a434b)}
+.m3 .mod-top{color:#c8a24a}
+.m4 .mod-top{background:linear-gradient(135deg,#084940,#17a08c)}
+.mod-txt{padding:17px 19px}
+.mod-n{font-weight:700;font-size:16.5px}
+.mod-d{font-size:14.2px;color:var(--fraca);margin-top:4px}
+.mod-v{display:inline-block;margin-top:11px;font-size:13.5px;font-weight:700;color:var(--marca)}
+
+.inclui{background:var(--alt)}
+.lista{display:grid;grid-template-columns:1fr;gap:11px;max-width:40rem;margin:0 auto}
+.li{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--linha);border-radius:11px;padding:14px 16px}
+.li svg{width:19px;height:19px;fill:var(--zap);flex:0 0 auto;margin-top:2px}
+.li b{display:block;font-size:15px}
+.li span{font-size:13.8px;color:var(--fraca)}
+
+.preco{text-align:center}
+.cartao{max-width:26rem;margin:0 auto;background:linear-gradient(155deg,var(--marca),var(--marca2));color:#fff;
+  border-radius:20px;padding:34px 26px;box-shadow:0 16px 40px rgba(20,33,61,.24)}
+.valor{font-size:52px;font-weight:800;letter-spacing:-2px;line-height:1;margin-bottom:6px}
+.valor small{font-size:19px;font-weight:700;vertical-align:super}
+.vsub{opacity:.85;font-size:15px;margin-bottom:20px}
+.renov{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:13px;font-size:14.5px;margin-bottom:22px}
+.renov b{color:var(--dest)}
+
+.fora{max-width:40rem;margin:28px auto 0;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden}
+.fr{display:flex;justify-content:space-between;gap:14px;padding:12px 17px;border-bottom:1px solid var(--linha);font-size:14.5px;text-align:left}
+.fr:last-child{border-bottom:0}
+.fr span:last-child{color:var(--fraca);white-space:nowrap}
+
+.faq{background:var(--alt)}
+.q{max-width:40rem;margin:0 auto 11px;background:#fff;border:1px solid var(--linha);border-radius:12px;padding:17px 19px}
+.q b{display:block;font-size:15.5px;margin-bottom:5px}
+.q p{font-size:14.5px;color:var(--fraca)}
+
+.final{text-align:center;padding:56px 20px;background:linear-gradient(155deg,var(--marca),var(--marca2))}
+.final h2{color:#fff;font-size:clamp(24px,5.6vw,34px);font-weight:800;letter-spacing:-.8px;margin-bottom:12px}
+.final p{color:rgba(255,255,255,.85);font-size:16.5px;max-width:30rem;margin:0 auto 26px}
+
+footer{background:#0c1224;color:rgba(255,255,255,.6);padding:28px 20px 90px;font-size:13.5px;text-align:center}
+footer a{color:rgba(255,255,255,.85);text-decoration:none}
+
+.flutua{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;align-items:center;gap:10px;
+  background:var(--zap);color:#fff;padding:14px 20px 14px 16px;border-radius:999px;font-weight:700;font-size:15.5px;
+  text-decoration:none;box-shadow:0 8px 26px rgba(31,175,84,.45)}
+.flutua svg{width:23px;height:23px;fill:#fff}
+.flutua b{display:none}
+
+@media (min-width:640px){
+  .passos{grid-template-columns:repeat(3,1fr)}
+  .modelos{grid-template-columns:repeat(2,1fr)}
+  .lista{grid-template-columns:repeat(2,1fr);max-width:none}
+  .flutua b{display:inline}
+}
+@media (min-width:900px){ .modelos{grid-template-columns:repeat(4,1fr)} }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <div class="topo-in">
+    <div class="logo">
+      <span class="logo-mk"><svg viewBox="0 0 24 24"><path d="M3 4h18v3H3zm0 5h11v11H3zm13 0h5v5h-5zm0 6h5v5h-5z"/></svg></span>
+      Site do Negócio
+    </div>
+    <a class="topo-cta" href="https://wa.me/55SEUNUMERO?text=Ol%C3%A1!%20Quero%20um%20site%20pro%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Falar agora</a>
+  </div>
+</header>
+
+<section class="capa">
+  <div class="capa-in">
+    <span class="selo">Criciúma e região &middot; entrega em 2 dias úteis</span>
+    <h1>Seu negócio aparece no Google<br><span>com site próprio</span></h1>
+    <p>Site profissional, feito para celular, com seu domínio e botão de WhatsApp. Pronto em dois dias, sem mensalidade.</p>
+    <div class="acoes">
+      <a class="btn btn-zap" href="https://wa.me/55SEUNUMERO?text=Ol%C3%A1!%20Quero%20um%20site%20pro%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4z"/></svg>
+        Pedir meu site
+      </a>
+      <a class="btn btn-linha" href="#modelos">Ver os modelos</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Como funciona</span>
+      <h2>Três passos, dois dias</h2>
+    </div>
+    <div class="passos">
+      <div class="passo">
+        <h3>Você escolhe o modelo</h3>
+        <p>Quatro formatos prontos, um para cada tipo de negócio. Eu adapto cor, texto e fotos ao seu.</p>
+      </div>
+      <div class="passo">
+        <h3>Vê antes de pagar</h3>
+        <p>Eu monto uma prévia do seu site e mando o link. Você abre no celular e vê funcionando.</p>
+      </div>
+      <div class="passo">
+        <h3>Entra no ar</h3>
+        <p>Gostou, paga por Pix. Registro o domínio no seu nome e publico em até 2 dias úteis.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="modelos" style="background:var(--alt)">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Modelos</span>
+      <h2>Quatro formatos</h2>
+      <p>Clique para abrir cada um e ver como fica no celular.</p>
+    </div>
+    <div class="modelos">
+      <a class="mod m1" href="modelos/cartao-de-visita/">
+        <div class="mod-top">Cartão de visita</div>
+        <div class="mod-txt">
+          <div class="mod-n">Cartão de visita</div>
+          <div class="mod-d">O padrão. Serve a quase todo negócio de serviço.</div>
+          <span class="mod-v">Ver exemplo &rarr;</span>
+        </div>
+      </a>
+      <a class="mod m2" href="modelos/cardapio/">
+        <div class="mod-top">Cardápio</div>
+        <div class="mod-txt">
+          <div class="mod-n">Cardápio</div>
+          <div class="mod-d">Restaurante, lanchonete, padaria e pizzaria.</div>
+          <span class="mod-v">Ver exemplo &rarr;</span>
+        </div>
+      </a>
+      <a class="mod m3" href="modelos/portfolio/">
+        <div class="mod-top">Portfólio</div>
+        <div class="mod-txt">
+          <div class="mod-n">Portfólio</div>
+          <div class="mod-d">Barbearia, estética, tatuagem e fotografia.</div>
+          <span class="mod-v">Ver exemplo &rarr;</span>
+        </div>
+      </a>
+      <a class="mod m4" href="modelos/servicos-agenda/">
+        <div class="mod-top">Serviços</div>
+        <div class="mod-txt">
+          <div class="mod-n">Serviços e agenda</div>
+          <div class="mod-d">Clínica, salão, oficina e pet shop.</div>
+          <span class="mod-v">Ver exemplo &rarr;</span>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="inclui">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Incluso</span>
+      <h2>O que todo site leva</h2>
+    </div>
+    <div class="lista">
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Domínio próprio no seu nome</b><span>seunegocio.com.br, registrado no seu CPF ou CNPJ</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Feito para celular primeiro</b><span>é de onde vem quase todo visitante de negócio local</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Botão de WhatsApp</b><span>abre a conversa já com mensagem escrita</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Aparece certo no Google</b><span>com endereço, horário e avaliações do seu perfil</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Cadeado de segurança</b><span>certificado SSL incluso e renovado sozinho</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Abre em menos de 2 segundos</b><span>site leve, sem plugin e sem travar</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Mapa, horário e telefone</b><span>telefone que o cliente toca e já liga</span></div></div>
+      <div class="li"><svg viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg><div><b>Uma rodada de ajustes</b><span>inclusa no primeiro mês, sem custo</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="preco">
+  <div class="wrap">
+    <div class="titulo">
+      <span class="olho">Preço</span>
+      <h2>Sem mensalidade</h2>
+    </div>
+    <div class="cartao">
+      <div class="valor"><small>R$</small> 297</div>
+      <div class="vsub">pagamento único na entrega</div>
+      <div class="renov">Depois, <b>R$ 147 por ano</b> para manter o domínio e a hospedagem. Só isso.</div>
+      <a class="btn btn-dest" href="https://wa.me/55SEUNUMERO?text=Ol%C3%A1!%20Quero%20um%20site%20pro%20meu%20neg%C3%B3cio." target="_blank" rel="noopener" style="width:100%">Quero o meu</a>
+    </div>
+
+    <div class="fora">
+      <div class="fr"><span>Loja virtual com carrinho e pagamento</span><span>orçamento à parte</span></div>
+      <div class="fr"><span>Sistema de login ou agendamento próprio</span><span>orçamento à parte</span></div>
+      <div class="fr"><span>Blog que você mesmo edita</span><span>+ R$ 200</span></div>
+      <div class="fr"><span>E-mail no seu domínio</span><span>+ R$ 50/ano</span></div>
+      <div class="fr"><span>Alterações depois da rodada inclusa</span><span>R$ 50 cada</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="faq">
+  <div class="wrap">
+    <div class="titulo"><span class="olho">Dúvidas</span><h2>O que mais perguntam</h2></div>
+    <div class="q"><b>Já tenho Instagram. Preciso de site?</b><p>O Instagram é ótimo para quem já te segue. O site é para quem procura o seu serviço no Google e ainda não te conhece — esse cliente hoje encontra seus concorrentes. E o site é seu: se a conta cair, você não perde nada.</p></div>
+    <div class="q"><b>O domínio fica no meu nome?</b><p>Fica. Registro no seu CPF ou CNPJ, com você como dono. Se um dia quiser levar para outro lugar, leva.</p></div>
+    <div class="q"><b>Tem fidelidade ou multa?</b><p>Não. Se não quiser renovar no ano seguinte, é só avisar. O site sai do ar e o domínio continua seu.</p></div>
+    <div class="q"><b>Quanto tempo leva?</b><p>Até 2 dias úteis depois do pagamento e do envio das informações. A prévia você vê antes, de graça.</p></div>
+    <div class="q"><b>E se eu não gostar?</b><p>Você vê a prévia antes de pagar qualquer coisa. Se não gostar, não paga e eu apago.</p></div>
+  </div>
+</section>
+
+<section class="final">
+  <h2>Quer ver o seu pronto?</h2>
+  <p>Me diga o nome do seu negócio. Eu monto uma prévia e te mando o link — sem compromisso.</p>
+  <a class="btn btn-dest" href="https://wa.me/55SEUNUMERO?text=Ol%C3%A1!%20Quero%20ver%20uma%20pr%C3%A9via%20do%20site%20do%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">
+    <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4z"/></svg>
+    Pedir minha prévia
+  </a>
+</section>
+
+<footer>
+  <strong style="color:#fff">Site do Negócio</strong><br>
+  Criciúma &mdash; SC &middot; <a href="https://wa.me/55SEUNUMERO" target="_blank" rel="noopener">WhatsApp</a>
+</footer>
+
+<a class="flutua" href="https://wa.me/55SEUNUMERO?text=Ol%C3%A1!%20Quero%20um%20site%20pro%20meu%20neg%C3%B3cio." target="_blank" rel="noopener" aria-label="Falar no WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.4A10 10 0 1012 2zm0 2a8 8 0 016.8 12.2l-.3.5.7 2.4-2.5-.7-.5.3A8 8 0 1112 4zm-3.4 4c-.3 0-.6.1-.8.4-.3.3-.8.9-.8 1.9 0 1.1.8 2.2.9 2.3.1.2 1.5 2.4 3.8 3.3 1.9.8 2.3.6 2.7.6.5 0 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.4-.3l-1.5-.7c-.2-.1-.4-.1-.5.1l-.6.8c-.1.2-.3.2-.5.1-.2-.1-.9-.4-1.7-1.1-.6-.6-1-1.2-1.1-1.4-.1-.2 0-.3.1-.4l.4-.5c.1-.2.1-.3 0-.5l-.6-1.5c-.2-.4-.4-.4-.5-.4z"/></svg>
+  <b>Falar no WhatsApp</b>
+</a>
+
+</body>
+</html>
