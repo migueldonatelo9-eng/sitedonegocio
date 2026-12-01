@@ -142,6 +142,9 @@ footer{background:var(--tx);padding:44px 22px 110px} .f-in{max-width:1180px;marg
 <script>
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+function chk(){document.querySelectorAll('.reveal:not(.on)').forEach(el=>{const r=el.getBoundingClientRect();if(r.top<innerHeight*.94&&r.bottom>0)el.classList.add('on')})}
+addEventListener('scroll',chk,{passive:true});addEventListener('resize',chk);addEventListener('load',chk);chk();
+setTimeout(()=>document.querySelectorAll('.reveal').forEach(el=>el.classList.add('on')),6000);
 const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target,alvo=+el.dataset.n,dec=el.dataset.d==='1';let i=0;
 const p=setInterval(()=>{i+=alvo/38;if(i>=alvo){i=alvo;clearInterval(p)}el.textContent=dec?i.toFixed(1).replace('.',','):Math.floor(i)},22);cio.unobserve(el)}),{threshold:.5});
 document.querySelectorAll('[data-n]').forEach(el=>cio.observe(el));
