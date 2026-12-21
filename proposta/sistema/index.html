@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>EducaPlan TCE — Sistema</title>
-<link rel="stylesheet" href="app.css?v=3">
+<link rel="stylesheet" href="app.css?v=4">
 </head>
 <body>
 <header class="topo">
   <a class="logo" href="../"><i>EP</i>EducaPlan TCE</a>
-  <span class="selo">Os arquivos são lidos no seu computador e não são enviados a nenhum servidor</span>
+  <span class="selo" id="selo">Carregando…</span>
+  <b id="quem" hidden></b>
+  <button class="btn d sm" id="senhas" hidden>Trocar senhas</button>
+  <button class="btn d sm" id="sair" hidden>Sair</button>
   <button class="btn d sm" id="limpar">Limpar tudo</button>
 </header>
 <nav class="abas" id="abas">
@@ -21,6 +24,7 @@
   <button data-a="simulador">5 · Simulador</button>
   <button data-a="relatorio">6 · Relatório</button>
 </nav>
+<div id="porta" hidden></div>
 <main>
   <section id="arquivos">
     <label class="solta" id="solta">
@@ -29,6 +33,7 @@
       <span>Vários de uma vez: Excel, CSV, ODS, PDF (inclusive escaneado), Word, fotos, TXT, XML, JSON e ZIP</span>
     </label>
     <p class="linha"><button class="btn d sm" id="exemplo">Carregar arquivos de exemplo (fictícios)</button><span id="prog" role="status"></span></p>
+    <p class="mut" id="contagem"></p>
     <div id="lista"></div>
   </section>
   <section id="painel" hidden></section>
@@ -37,10 +42,11 @@
   <section id="simulador" hidden></section>
   <section id="relatorio" hidden></section>
 </main>
-<script src="analise.js?v=3"></script>
-<script src="leitor.js?v=3"></script>
-<script src="indicadores.js?v=3"></script>
-<script src="bi.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="analise.js?v=4"></script>
+<script src="leitor.js?v=4"></script>
+<script src="indicadores.js?v=4"></script>
+<script src="bi.js?v=4"></script>
+<script src="nuvem.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

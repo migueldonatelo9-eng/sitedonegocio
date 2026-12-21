@@ -10,6 +10,8 @@ const f1 = v => v.toFixed(1).replace('.', ',');
 
 let docs = [], R = null, ocupado = false, fila = Promise.resolve(), geracao = 0;
 const chaves = new Set();
+let base_ = null;   /* null = modo local; senão { papel, sal, versao } */
+const ehAdmin = () => !base_ || base_.papel === 'admin';
 const op = { soProf: true, encargosPct: 0 };
 const sim = { sp: 0, sa: 0, ef: null, act: null, conv: null, contado: false, rcl: null, dtp: null };
 const ver = { d: 0, t: 0, pag: 0, busca: '' };
@@ -33,12 +35,24 @@ function receber(arquivos) {
       aviso('abrindo');
       try {
         const k = await assinatura(f);
-        if (chaves.has(k)) { docs.push({ nome: f.name, tabelas: [], notas: [], erro: 'Arquivo idêntico a outro já carregado: ignorado para não somar duas vezes.' }); continue; }
+        if (!base_ && chaves.has(k)) { docs.push({ nome: f.name, tabelas: [], notas: [], erro: 'Arquivo idêntico a outro já carregado: ignorado para não somar duas vezes.' }); continue; }
         const novos = await Leitor.ler(f, aviso);
         if (g !== geracao) return;
         chaves.add(k);
         for (const d of novos) d.tabelas.forEach(t => { t.arquivo = d.nome; A.preparar(t); });
-        docs.push(...novos);
+        if (base_) {
+          for (const d of novos) {
+            if (d.erro) { docs.push(d); continue; }
+            aviso('salvando na base');
+            const limpo = await Nuvem.proteger(d, base_.sal);
+            limpo.id = await Nuvem.hex(k + '|' + d.nome);
+            const mesmoNome = docs.some(x => x.id && x.nome === d.nome && x.id !== limpo.id);
+            const r = await Nuvem.pedir('adicionar', { doc: limpo });
+            if (r.repetido) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Este arquivo já está na base: não foi somado de novo.' });
+            else if (mesmoNome) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Já havia um arquivo com este nome e conteúdo diferente. Os dois ficaram na base: se o novo substitui o antigo, peça ao admin para remover o antigo.' });
+          }
+          await sincronizar();
+        } else docs.push(...novos);
       } catch (e) {
         docs.push({ nome: f.name, tabelas: [], notas: [], erro: e.message || 'Falha na leitura.' });
       }
@@ -54,16 +68,17 @@ function receber(arquivos) {
 
 function desenharArquivos() {
   $('lista').innerHTML = docs.map((d, di) => `<div class="caixa">
-    <h3>${esc(d.nome)} <button class="btn d sm" data-rm="${di}">Remover</button></h3>
+    <h3>${esc(d.nome)} ${ehAdmin() || !d.id ? `<button class="btn d sm" data-rm="${di}">${d.id || !base_ ? 'Remover' : 'Fechar aviso'}</button>` : ''}</h3>
+    ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} pela ${d.por === 'admin' ? 'administração' : 'equipe'}</p>` : ''}
     ${d.erro ? `<p class="erro">${esc(d.erro)}</p>` : ''}
     ${(d.notas || []).map(n => `<div class="nota">${esc(n)}</div>`).join('')}
     ${!d.erro && !d.tabelas.length ? `<p class="mut">${d.texto?.trim() ? 'Texto lido (' + nf(d.texto.length) + ' caracteres), sem tabela. Valores fiscais citados no texto aparecem no Simulador.' : 'Nada legível encontrado neste arquivo.'}</p>` : ''}
     ${d.tabelas.map((t, ti) => `<div style="margin-top:10px">
       <b>${esc(t.nome)}</b> <span class="mut">— ${nf(t.dados.length)} linhas, ${t.colunas.length} colunas</span>
-      <div class="campos"><label class="c">Tipo da tabela<select data-tipo="${di}.${ti}">${Object.entries(A.TIPOS).map(([k, v]) => `<option value="${k}"${t.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      <div class="campos"><label class="c">Tipo da tabela<select data-tipo="${di}.${ti}"${ehAdmin() ? '' : ' disabled'}>${Object.entries(A.TIPOS).map(([k, v]) => `<option value="${k}"${t.tipo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
       <details><summary>Conferir colunas reconhecidas (${Object.keys(t.mapa).length})</summary>
-        <div class="campos"><label class="c">Linha dos títulos<input type="number" min="0" max="${t.linhas.length}" value="${t.cabecalho + 1}" data-cab="${di}.${ti}"></label>
-        ${A.CAMPOS.map(([k, nome]) => `<label class="c">${nome}<select data-mapa="${di}.${ti}.${k}"><option value="">—</option>${t.colunas.map((c, i) => `<option value="${i}"${t.mapa[k] === i ? ' selected' : ''}>${esc(c.slice(0, 40))}</option>`).join('')}</select></label>`).join('')}</div>
+        <div class="campos"><label class="c">Linha dos títulos<input type="number" min="0" max="${t.linhas.length}" value="${t.cabecalho + 1}" data-cab="${di}.${ti}"${ehAdmin() ? '' : ' disabled'}></label>
+        ${A.CAMPOS.map(([k, nome]) => `<label class="c">${nome}<select data-mapa="${di}.${ti}.${k}"${ehAdmin() ? '' : ' disabled'}><option value="">—</option>${t.colunas.map((c, i) => `<option value="${i}"${t.mapa[k] === i ? ' selected' : ''}>${esc(c.slice(0, 40))}</option>`).join('')}</select></label>`).join('')}</div>
       </details></div>`).join('')}
   </div>`).join('');
 }
@@ -271,7 +286,13 @@ for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev
   $('solta').classList.toggle('sobre', ev === 'dragover');
   if (ev === 'drop' && e.dataTransfer.files.length) { abrir('arquivos'); receber(e.dataTransfer.files); }
 });
-$('limpar').onclick = () => {
+$('limpar').onclick = async () => {
+  if (!ehAdmin()) return;
+  if (base_) {
+    if (!confirm('Apagar TODOS os documentos da base, para todo mundo?')) return;
+    try { await Nuvem.pedir('limpar', {}); docs = []; chaves.clear(); BI.limpar(); await sincronizar(); } catch (e) { alert(e.message); }
+    return;
+  }
   geracao++; BI.limpar(); docs = []; chaves.clear(); ocupado = false; fila = Promise.resolve();
   Object.assign(prem, Indicadores.PADRAO);
   Object.assign(sim, { sp: 0, sa: 0, ef: null, act: null, conv: null, contado: false, rcl: null, dtp: null });
@@ -281,9 +302,9 @@ const alvo = s => { const [d, t, k] = s.split('.'); return [docs[d].tabelas[t], 
 document.addEventListener('change', e => {
   const x = e.target, ds = x.dataset;
   if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); desenharPainel(); }
-  else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); }
-  else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar();  }
-  else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); }
+  else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); guardar(ds.tipo); }
+  else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar(); guardar(ds.mapa);  }
+  else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); guardar(ds.cab); }
   else if (ds.prem) { const n = A.num(x.value); prem[ds.prem] = n === null || n < 0 ? Indicadores.PADRAO[ds.prem] : n; desenharInd(); }
   else if (ds.sim) { sim[ds.sim] = A.num(x.value); desenharSim(); }
   else if (x.id === 'soProf') { op.soProf = x.value === '1'; atualizar(); }
@@ -306,7 +327,12 @@ document.addEventListener('click', e => {
   const ds = x.dataset;
   if (ds.modelo) baixarModelo(ds.modelo);
   else if (ds.bi) { BI.clicar(ds.bi, ds.v); desenharPainel(); }
-  else if (ds.rm) { if (ocupado) return; docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
+  else if (ds.rm) {
+    if (ocupado) return;
+    const d = docs[+ds.rm];
+    if (base_ && d.id) { if (ehAdmin() && confirm('Remover "' + d.nome + '" da base?')) Nuvem.pedir('remover', { id: d.id }).then(sincronizar).catch(e => alert(e.message)); }
+    else { docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
+  }
   else if (ds.pag) { ver.pag += +ds.pag; desenharLinhas(); }
   else if (ds.fiscal) { sim[ds.fiscal] = +ds.v; desenharSim(); }
   else if (x.id === 'pdf') window.print();
@@ -341,6 +367,65 @@ $('exemplo').onclick = () => {
   receber([csv('exemplo_folha_11-2026.csv', folha), csv('exemplo_conveniados.csv', conv), csv('exemplo_rgf.csv', rgf), csv('exemplo_servidores.csv', serv), csv('exemplo_turmas.csv', turmas), csv('exemplo_desligamentos.csv', des), csv('exemplo_afastamentos.csv', afa), csv('exemplo_fila_espera.csv', fila), csv('exemplo_nascimentos.csv', nasc)]);
 };
 
-window.EP = { receber, estado: () => ({ docs, R }) };
+/* ---------- base compartilhada ---------- */
+function guardar(ref) {
+  if (!base_) return;
+  const [di, ti] = ref.split('.').map(Number), d = docs[di], t = d?.tabelas[ti];
+  if (d?.id) Nuvem.pedir('ajustar', { id: d.id, tabela: ti, tipo: t.tipo, mapa: t.mapa, cabecalho: t.cabecalho }).then(r => { base_.versao = r.versao; }).catch(e => alert(e.message));
+}
+async function sincronizar() {
+  const j = await Nuvem.pedir('lista');
+  base_.versao = j.versao;
+  for (const d of j.docs) d.tabelas.forEach(t => { t.arquivo = d.nome; t.mapa = Object.assign({}, t.mapa); A.preparar(t); });
+  docs = [...j.docs, ...docs.filter(d => !d.id && d.erro)];
+  atualizar();
+  const n = j.docs.length;
+  $('contagem').textContent = `${n} documento(s) na base · atualizado às ${new Date().toLocaleTimeString('pt-BR')}`;
+}
+function porta(estado) {
+  const novo = !estado.pronto;
+  $('porta').hidden = false;
+  $('porta').innerHTML = `<form class="caixa" id="formPorta"><h3>${novo ? 'Primeiro acesso: criar as senhas' : 'Entrar no sistema'}</h3>
+    ${novo ? `<label class="c">Código de instalação<input type="password" name="codigo" required autocomplete="off"></label>
+      <label class="c">Senha do administrador (pode apagar)<input type="password" name="admin" minlength="8" required autocomplete="new-password"></label>
+      <label class="c">Senha da equipe (adiciona e consulta)<input type="password" name="equipe" minlength="8" required autocomplete="new-password"></label>`
+    : '<label class="c">Senha<input type="password" name="senha" required autocomplete="current-password"></label>'}
+    <p class="erro" id="erroPorta" role="alert"></p><button class="btn">${novo ? 'Criar senhas' : 'Entrar'}</button></form>`;
+  $('formPorta').onsubmit = async e => {
+    e.preventDefault();
+    try { await Nuvem.pedir(novo ? 'configurar' : 'entrar', Object.fromEntries(new FormData(e.target))); $('porta').hidden = true; await ligar(); }
+    catch (err) { $('erroPorta').textContent = err.message; }
+  };
+}
+async function ligar() {
+  let e;
+  try { e = await Nuvem.pedir('estado'); }
+  catch { $('selo').textContent = 'Modo local: nada é salvo, os dados somem ao fechar a página'; return; }
+  if (!e.papel) return porta(e);
+  base_ = { papel: e.papel, sal: e.sal, versao: e.versao };
+  $('porta').hidden = true;
+  $('selo').textContent = 'Arquivos lidos no seu computador; na base ficam só os dados, sem nomes nem matrículas';
+  $('quem').textContent = e.papel === 'admin' ? 'Administrador' : 'Equipe';
+  $('quem').hidden = $('sair').hidden = false;
+  $('senhas').hidden = $('limpar').hidden = e.papel !== 'admin';
+  $('exemplo').hidden = true;
+  await sincronizar();
+}
+$('sair').onclick = async () => { try { await Nuvem.pedir('sair', {}); } finally { location.reload(); } };
+$('senhas').onclick = async () => {
+  const papel = confirm('OK: trocar a senha da EQUIPE.\nCancelar: trocar a senha do ADMIN.') ? 'equipe' : 'admin';
+  const nova = prompt('Nova senha (mínimo 8 caracteres) para ' + papel + ':');
+  if (nova) try { await Nuvem.pedir('senha', { papel, nova }); alert('Senha trocada.'); } catch (e) { alert(e.message); }
+};
+setInterval(async () => {
+  if (!base_ || ocupado || document.hidden || /INPUT|SELECT/.test(document.activeElement?.tagName)) return;
+  try {
+    const e = await Nuvem.pedir('estado');
+    if (!e.papel) location.reload(); else if (e.versao !== base_.versao) await sincronizar();
+  } catch { /* sem rede agora: tenta de novo depois */ }
+}, 20000);
+
+window.EP = { receber, estado: () => ({ docs, R, base: base_ }), pronto: null };
 atualizar();
+window.EP.pronto = ligar();
 })();

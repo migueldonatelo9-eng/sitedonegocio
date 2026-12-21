@@ -1,0 +1,132 @@
+<?php
+/* Base compartilhada: a equipe adiciona e consulta; só o admin apaga ou ajusta. */
+declare(strict_types=1);
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
+
+const GUARDA = "<?php exit; ?>\n";   // mesmo que alguém acesse o arquivo pela web, nada é mostrado
+
+function pasta(): string {
+    $env = getenv('EP_DADOS');
+    if ($env) { $alvo = $env; }
+    else {
+        $i = strpos(__DIR__, '/public_html');
+        $fora = $i === false ? null : substr(__DIR__, 0, $i) . '/educaplan-dados';
+        $alvo = ($fora && (is_dir($fora) || @mkdir($fora, 0700))) ? $fora : __DIR__ . '/dados_privados';
+    }
+    foreach ([$alvo, "$alvo/docs", "$alvo/lixeira", "$alvo/sessoes"] as $d)
+        if (!is_dir($d) && !@mkdir($d, 0700, true)) falha(500, 'O servidor não conseguiu criar a pasta de dados.');
+    if (!file_exists("$alvo/.htaccess")) @file_put_contents("$alvo/.htaccess", "Require all denied\n");
+    return $alvo;
+}
+function falha(int $c, string $m): void { http_response_code($c); echo json_encode(['erro' => $m], JSON_UNESCAPED_UNICODE); exit; }
+function ler(string $f) { return is_file($f) ? json_decode(substr((string)file_get_contents($f), strlen(GUARDA))) : null; }
+function gravar(string $f, $v): void {
+    $tmp = $f . '.' . bin2hex(random_bytes(4));
+    if (file_put_contents($tmp, GUARDA . json_encode($v, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, $f)) falha(500, 'Não consegui salvar no servidor.');
+}
+
+$D = pasta();
+$cfg = ler("$D/config.php");
+ini_set('session.gc_maxlifetime', '28800');
+session_save_path("$D/sessoes");
+session_name('ep');
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']), 'path' => '/']);
+session_start();
+$papel = $_SESSION['papel'] ?? null;
+/* trocar a senha derruba quem entrou com a antiga */
+if ($papel && ($_SESSION['marca'] ?? '') !== substr((string)($cfg->{$papel} ?? ''), -16)) { $_SESSION = []; $papel = null; }
+
+$a = $_GET['a'] ?? 'estado';
+$versao = (int)(ler("$D/versao.php") ?? 0);
+if ($a === 'estado') {
+    echo json_encode(['pronto' => (bool)$cfg, 'papel' => $papel, 'versao' => $versao, 'sal' => $papel ? $cfg->sal : null]);
+    exit;
+}
+if ($a === 'lista') {
+    if (!$papel) falha(401, 'Entre com a senha.');
+    $docs = array_values(array_filter(array_map('ler', glob("$D/docs/*.php") ?: [])));
+    usort($docs, fn($x, $y) => strcmp($x->data, $y->data));
+    echo json_encode(['versao' => $versao, 'docs' => $docs], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || ($_SERVER['HTTP_X_EP'] ?? '') !== '1') falha(403, 'Pedido não permitido.');
+$corpo = json_decode((string)file_get_contents('php://input'));
+if (!is_object($corpo)) falha(413, 'Envio inválido ou grande demais para o servidor.');
+
+$trava = fopen("$D/trava", 'c');
+flock($trava, LOCK_EX);
+$cfg = ler("$D/config.php");
+$versao = (int)(ler("$D/versao.php") ?? 0);
+$mudou = function () use ($D, &$versao) { gravar("$D/versao.php", ++$versao); };
+$senhaOk = fn($s) => is_string($s) && strlen($s) >= 8 && strlen($s) <= 200;
+
+/* no máximo 8 senhas erradas por endereço a cada 15 minutos */
+$ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
+$tent = (array)(ler("$D/tentativas.php") ?? []);
+$minhas = array_values(array_filter((array)($tent[$ip] ?? []), fn($t) => $t > time() - 900));
+$errou = function (string $m) use ($D, &$tent, $ip, &$minhas) { $minhas[] = time(); $tent[$ip] = $minhas; gravar("$D/tentativas.php", $tent); falha(401, $m); };
+$entrar = function (string $p, $cfg) { session_regenerate_id(true); $_SESSION['papel'] = $p; $_SESSION['marca'] = substr($cfg->$p, -16); };
+
+if (in_array($a, ['configurar', 'entrar'], true) && count($minhas) >= 8) falha(429, 'Muitas tentativas. Aguarde 15 minutos.');
+
+if ($a === 'configurar') {
+    if ($cfg) falha(409, 'As senhas já foram criadas.');
+    $codigo = is_file(__DIR__ . '/setup-codigo.php') ? (string)(include __DIR__ . '/setup-codigo.php') : '';
+    if ($codigo === '' || !hash_equals($codigo, (string)($corpo->codigo ?? ''))) $errou('Código de instalação incorreto.');
+    if (!$senhaOk($corpo->admin ?? null) || !$senhaOk($corpo->equipe ?? null)) falha(400, 'As senhas precisam ter pelo menos 8 caracteres.');
+    if ($corpo->admin === $corpo->equipe) falha(400, 'A senha da equipe precisa ser diferente da senha do admin.');
+    $cfg = (object)['admin' => password_hash($corpo->admin, PASSWORD_DEFAULT), 'equipe' => password_hash($corpo->equipe, PASSWORD_DEFAULT), 'sal' => bin2hex(random_bytes(16))];
+    gravar("$D/config.php", $cfg);
+    $entrar('admin', $cfg);
+    echo json_encode(['ok' => true]); exit;
+}
+if ($a === 'entrar') {
+    $s = (string)($corpo->senha ?? '');
+    foreach (['admin', 'equipe'] as $p)
+        if ($cfg && password_verify($s, $cfg->$p)) { $entrar($p, $cfg); echo json_encode(['ok' => true]); exit; }
+    $errou('Senha incorreta.');
+}
+if ($a === 'sair') { $_SESSION = []; session_destroy(); echo json_encode(['ok' => true]); exit; }
+if (!$papel) falha(401, 'Entre com a senha.');
+
+if ($a === 'adicionar') {
+    $d = $corpo->doc ?? null;
+    if (!is_object($d) || !preg_match('/^[a-f0-9]{64}$/', (string)($d->id ?? '')) || !is_array($d->tabelas ?? null)) falha(400, 'Documento inválido.');
+    $f = "$D/docs/{$d->id}.php";
+    if (is_file($f)) { echo json_encode(['repetido' => true, 'versao' => $versao]); exit; }
+    gravar($f, ['id' => $d->id, 'nome' => substr((string)($d->nome ?? 'documento'), 0, 300), 'tabelas' => $d->tabelas, 'texto' => (string)($d->texto ?? ''),
+        'notas' => (array)($d->notas ?? []), 'data' => gmdate('c'), 'por' => $papel]);
+    $mudou();
+    echo json_encode(['ok' => true, 'versao' => $versao]); exit;
+}
+
+/* daqui para baixo, só o admin */
+if ($papel !== 'admin') falha(403, 'Só o administrador pode fazer isso.');
+/* nada é destruído: o que o admin apaga vai para a lixeira no servidor */
+$apagar = fn(string $f) => rename($f, "$D/lixeira/" . gmdate('Ymd-His') . '-' . basename($f));
+if ($a === 'remover' || $a === 'ajustar') {
+    $id = (string)($corpo->id ?? '');
+    if (!preg_match('/^[a-f0-9]{64}$/', $id) || !is_file("$D/docs/$id.php")) falha(404, 'Documento não encontrado.');
+    if ($a === 'remover') $apagar("$D/docs/$id.php");
+    else {
+        $d = ler("$D/docs/$id.php"); $i = (int)($corpo->tabela ?? -1);
+        if (!isset($d->tabelas[$i])) falha(404, 'Tabela não encontrada.');
+        foreach (['tipo', 'mapa', 'cabecalho'] as $k) if (isset($corpo->$k)) $d->tabelas[$i]->$k = $corpo->$k;
+        gravar("$D/docs/$id.php", $d);
+    }
+} elseif ($a === 'limpar') {
+    foreach (glob("$D/docs/*.php") ?: [] as $f) $apagar($f);
+} elseif ($a === 'senha') {
+    $p = ($corpo->papel ?? '') === 'admin' ? 'admin' : 'equipe';
+    if (!$senhaOk($corpo->nova ?? null)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
+    $outro = $p === 'admin' ? 'equipe' : 'admin';
+    if (password_verify($corpo->nova, $cfg->$outro)) falha(400, 'Use senhas diferentes para admin e equipe.');
+    $cfg->$p = password_hash($corpo->nova, PASSWORD_DEFAULT);
+    gravar("$D/config.php", $cfg);
+    if ($p === 'admin') $_SESSION['marca'] = substr($cfg->admin, -16);
+} else falha(404, 'Ação desconhecida.');
+$mudou();
+echo json_encode(['ok' => true, 'versao' => $versao]);
