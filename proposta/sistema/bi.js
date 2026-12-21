@@ -78,7 +78,7 @@ function montador(docs, oculta) {
     ${barras(itens, { formato: v => v.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) })}`;
 }
 
-function desenhar(el, { docs, R, op, cenario, oculta }) {
+function desenhar(el, { docs, R, op, cenario, oculta, publico }) {
   /* filtro que não existe mais (arquivo removido) é descartado */
   for (const k in filtro) if (filtro[k] && !R.registros.some(r => r[k] === filtro[k])) filtro[k] = '';
   const regs = R.registros.filter(r => passa(r));
@@ -93,13 +93,15 @@ function desenhar(el, { docs, R, op, cenario, oculta }) {
   const serie = [...meses].sort().slice(-12).map(([c, v]) => ({ nome: mes(c), v }));
   const lidos = docs.filter(d => !d.erro);
   const linhas = lidos.reduce((a, d) => a + d.tabelas.reduce((b, t) => b + t.dados.length, 0), 0);
+  const chaves = publico ? ['vinculo', 'unidade'] : Object.keys(filtro);
+  if (publico) filtro.origem = '';
   const seletor = k => `<label class="c">${ROTULO[k]}<select data-filtro="${k}"><option value="">Todos</option>${[...new Set(R.registros.map(r => r[k]))].sort((a, b) => a.localeCompare(b, 'pt-BR')).map(v => `<option${filtro[k] === v ? ' selected' : ''} value="${esc(v)}">${esc(v)}</option>`).join('')}</select></label>`;
   const unidades = new Set(regs.map(r => r.unidade).filter(u => u !== 'Não informada')).size;
 
   el.innerHTML = `<div class="campos filtros">
-    ${Object.keys(filtro).map(seletor).join('')}
-    <label class="c">Cargos<select id="soProf"><option value="1"${op.soProf ? ' selected' : ''}>Somente professores</option><option value="0"${op.soProf ? '' : ' selected'}>Todos</option></select></label>
-    <label class="c">Encargos sobre salário (%)<input type="number" id="enc" min="0" max="100" step="0.5" value="${op.encargosPct}"></label>
+    ${chaves.map(seletor).join('')}
+    ${publico ? '' : `<label class="c">Cargos<select id="soProf"><option value="1"${op.soProf ? ' selected' : ''}>Somente professores</option><option value="0"${op.soProf ? '' : ' selected'}>Todos</option></select></label>
+    <label class="c">Encargos sobre salário (%)<input type="number" id="enc" min="0" max="100" step="0.5" value="${op.encargosPct}"></label>`}
     ${Object.values(filtro).some(Boolean) ? '<button class="btn d sm" data-bi="limpar">Limpar filtros</button>' : ''}
   </div>
   <div class="kp">
@@ -107,7 +109,7 @@ function desenhar(el, { docs, R, op, cenario, oculta }) {
     <div><b title="${brl(tot.custo)}">${brl(tot.custo)}</b><span>Custo mensal</span></div>
     <div><b>${brl(tot.medio)}</b><span>Média por professor</span></div>
     <div><b>${nf(unidades)}</b><span>Unidades</span></div>
-    <div><b>${nf(lidos.length)}<small> de ${nf(docs.length)}</small></b><span>Arquivos lidos · ${nf(linhas)} linhas</span></div>
+    ${publico ? '' : `<div><b>${nf(lidos.length)}<small> de ${nf(docs.length)}</small></b><span>Arquivos lidos · ${nf(linhas)} linhas</span></div>`}
   </div>
   <p class="mut">Clique numa barra para filtrar o painel; clique de novo para soltar.</p>
   <div class="grade">
@@ -116,13 +118,13 @@ function desenhar(el, { docs, R, op, cenario, oculta }) {
     ${cartao('Professores por unidade (12 maiores)', barras(top(unid, 'prof'), { chave: 'unidade', total: soma(unid, 'prof') }))}
     ${cartao('Custo mensal por unidade (12 maiores)', barras(top(unid, 'custo'), { chave: 'unidade', formato: brl, total: soma(unid, 'custo') }))}
     ${cartao('Limite da LRF', medidor(cenario))}
-    ${cartao('Professores por arquivo', barras(top(orig, 'prof'), { chave: 'origem' }))}
+    ${publico ? '' : cartao('Professores por arquivo', barras(top(orig, 'prof'), { chave: 'origem' }))}
     ${serie.length > 1 ? cartao('Custo por mês (folha lida)', colunas(serie, brl) + '<p class="mut">Cada mês soma só o que veio nos arquivos daquele mês.</p>', true) : ''}
     ${R.afastamentos.length ? cartao('Afastamentos por motivo (todos)', barras(R.afastamentos.slice(0, 12).map(a => ({ nome: a.nome, v: a.casos })))) : ''}
-    ${cartao('Monte seu gráfico', montador(docs, oculta), true)}
+    ${publico ? '' : cartao('Monte seu gráfico', montador(docs, oculta), true)}
   </div>
-  <h2>Conferência dos dados</h2>${R.avisos.map(a => `<div class="nota">${esc(a)}</div>`).join('') || '<p class="mut">Nenhum ponto de atenção.</p>'}
-  ${docs.filter(d => d.erro).map(d => `<div class="nota"><b>${esc(d.nome)}</b> ficou fora: ${esc(d.erro)}</div>`).join('')}`;
+  ${publico ? '' : `<h2>Conferência dos dados</h2>${R.avisos.map(a => `<div class="nota">${esc(a)}</div>`).join('') || '<p class="mut">Nenhum ponto de atenção.</p>'}
+  ${docs.filter(d => d.erro).map(d => `<div class="nota"><b>${esc(d.nome)}</b> ficou fora: ${esc(d.erro)}</div>`).join('')}`}`;
 }
 
 window.BI = {

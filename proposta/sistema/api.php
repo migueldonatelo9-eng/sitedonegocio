@@ -44,6 +44,11 @@ if ($a === 'estado') {
     echo json_encode(['pronto' => (bool)$cfg, 'papel' => $papel, 'versao' => $versao, 'sal' => $papel ? $cfg->sal : null]);
     exit;
 }
+/* aberto a qualquer pessoa: somente os totais publicados pelo operador */
+if ($a === 'painel') {
+    echo json_encode(['painel' => ler("$D/painel.php")], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 if ($a === 'lista') {
     if (!$papel) falha(401, 'Entre com a senha.');
     $docs = array_values(array_filter(array_map('ler', glob("$D/docs/*.php") ?: [])));
@@ -77,7 +82,7 @@ if ($a === 'configurar') {
     $codigo = is_file(__DIR__ . '/setup-codigo.php') ? (string)(include __DIR__ . '/setup-codigo.php') : '';
     if ($codigo === '' || !hash_equals($codigo, (string)($corpo->codigo ?? ''))) $errou('Código de instalação incorreto.');
     if (!$senhaOk($corpo->admin ?? null) || !$senhaOk($corpo->equipe ?? null)) falha(400, 'As senhas precisam ter pelo menos 8 caracteres.');
-    if ($corpo->admin === $corpo->equipe) falha(400, 'A senha da equipe precisa ser diferente da senha do admin.');
+    if ($corpo->admin === $corpo->equipe) falha(400, 'A senha do operador precisa ser diferente da senha do admin.');
     $cfg = (object)['admin' => password_hash($corpo->admin, PASSWORD_DEFAULT), 'equipe' => password_hash($corpo->equipe, PASSWORD_DEFAULT), 'sal' => bin2hex(random_bytes(16))];
     gravar("$D/config.php", $cfg);
     $entrar('admin', $cfg);
@@ -103,6 +108,14 @@ if ($a === 'adicionar') {
     echo json_encode(['ok' => true, 'versao' => $versao]); exit;
 }
 
+if ($a === 'publicar') {
+    $p = $corpo->painel ?? null;
+    if (!is_object($p) || !is_array($p->registros ?? null) || !is_array($p->indicadores ?? null)) falha(400, 'Painel inválido.');
+    $p->data = gmdate('c');
+    gravar("$D/painel.php", $p);
+    echo json_encode(['ok' => true]); exit;
+}
+
 /* daqui para baixo, só o admin */
 if ($papel !== 'admin') falha(403, 'Só o administrador pode fazer isso.');
 /* nada é destruído: o que o admin apaga vai para a lixeira no servidor */
@@ -119,11 +132,12 @@ if ($a === 'remover' || $a === 'ajustar') {
     }
 } elseif ($a === 'limpar') {
     foreach (glob("$D/docs/*.php") ?: [] as $f) $apagar($f);
+    if (is_file("$D/painel.php")) $apagar("$D/painel.php");
 } elseif ($a === 'senha') {
     $p = ($corpo->papel ?? '') === 'admin' ? 'admin' : 'equipe';
     if (!$senhaOk($corpo->nova ?? null)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
     $outro = $p === 'admin' ? 'equipe' : 'admin';
-    if (password_verify($corpo->nova, $cfg->$outro)) falha(400, 'Use senhas diferentes para admin e equipe.');
+    if (password_verify($corpo->nova, $cfg->$outro)) falha(400, 'Use senhas diferentes para admin e operador.');
     $cfg->$p = password_hash($corpo->nova, PASSWORD_DEFAULT);
     gravar("$D/config.php", $cfg);
     if ($p === 'admin') $_SESSION['marca'] = substr($cfg->admin, -16);

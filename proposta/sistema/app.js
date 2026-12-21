@@ -52,6 +52,7 @@ function receber(arquivos) {
             else if (mesmoNome) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Já havia um arquivo com este nome e conteúdo diferente. Os dois ficaram na base: se o novo substitui o antigo, peça ao admin para remover o antigo.' });
           }
           await sincronizar();
+          await publicar();
         } else docs.push(...novos);
       } catch (e) {
         docs.push({ nome: f.name, tabelas: [], notas: [], erro: e.message || 'Falha na leitura.' });
@@ -69,7 +70,7 @@ function receber(arquivos) {
 function desenharArquivos() {
   $('lista').innerHTML = docs.map((d, di) => `<div class="caixa">
     <h3>${esc(d.nome)} ${ehAdmin() || !d.id ? `<button class="btn d sm" data-rm="${di}">${d.id || !base_ ? 'Remover' : 'Fechar aviso'}</button>` : ''}</h3>
-    ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} pela ${d.por === 'admin' ? 'administração' : 'equipe'}</p>` : ''}
+    ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} por ${d.por === 'admin' ? 'administrador' : 'operador'}</p>` : ''}
     ${d.erro ? `<p class="erro">${esc(d.erro)}</p>` : ''}
     ${(d.notas || []).map(n => `<div class="nota">${esc(n)}</div>`).join('')}
     ${!d.erro && !d.tabelas.length ? `<p class="mut">${d.texto?.trim() ? 'Texto lido (' + nf(d.texto.length) + ' caracteres), sem tabela. Valores fiscais citados no texto aparecem no Simulador.' : 'Nada legível encontrado neste arquivo.'}</p>` : ''}
@@ -167,8 +168,7 @@ function base() {
     dtp: sim.dtp ?? R.fiscal.dtp[0]?.valor ?? null
   };
 }
-function cenario() {
-  const b = base();
+function cenario(b = base()) {
   const faltam = [];
   if (!b.rcl) faltam.push('Receita Corrente Líquida (12 meses)');
   if (!b.dtp) faltam.push('Despesa total com pessoal (12 meses)');
@@ -191,8 +191,7 @@ Percentual = ${brl(b.dtp + add)} ÷ RCL ${brl(b.rcl)} = ${f1(pct)}%
 Premissa: a despesa com conveniados ${sim.contado ? 'JÁ está' : 'NÃO está'} contada na despesa de pessoal atual.`;
   return { b, n, na, add, pct, banda, p0: b.dtp / b.rcl * 100, memoria, margem: (51.3 - pct) / 100 * b.rcl };
 }
-function resultado() {
-  const c = cenario();
+function resultado(c = cenario()) {
   if (c.faltam) return `<div class="nota">Para calcular, preencha: <b>${c.faltam.join(', ')}</b>.</div>`;
   return `<div class="caixa"><p><span class="faixa" style="background:${c.banda[3]}">${c.banda[2]}</span> <b>${f1(c.pct)}%</b> da receita vai para pessoal (hoje: ${f1(c.p0)}%).</p>
     <p style="margin-top:8px">${c.banda[4]}</p>
@@ -240,6 +239,37 @@ function baixarModelo(nome) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+/* ---------- visão geral: simulador e todos os painéis ---------- */
+let publicado = null;
+const resumoAtual = () => {
+  if (!docs.some(d => !d.erro)) return null;
+  const b = base();
+  return Visao.resumir(R, indicadores(), { ...b, contado: sim.contado });
+};
+/* sem login usa o que o operador publicou; operando (ou em modo local) usa a leitura deste navegador */
+const fonte = () => publico ? publicado : resumoAtual();
+function desenharGeral() {
+  const p = fonte(), el = $('geral');
+  if (!p) { el.innerHTML = '<div class="caixa">Ainda não há dados publicados. Assim que o operador adicionar os documentos, os painéis aparecem aqui.</div>'; return; }
+  const b = p.base, nAct = b.nAct, nConv = b.nConv;
+  el.innerHTML = `${p.data ? `<p class="mut">Atualizado em ${new Date(p.data).toLocaleString('pt-BR')}</p>` : ''}
+    <h2>Simulador</h2><div class="duas"><div class="caixa">
+      <label class="c">Conveniados assumidos pela Prefeitura: <b id="gvp">${sim.sp}% de ${nf(nConv)}</b><input type="range" id="gsp" min="0" max="100" value="${sim.sp}"></label>
+      <label class="c">ACTs trocados por efetivos: <b id="gva">${sim.sa}% de ${nf(nAct)}</b><input type="range" id="gsa" min="0" max="100" value="${sim.sa}"></label>
+      <p class="mut">Mova os controles: o limite da LRF abaixo acompanha.</p>
+    </div><div id="gres">${resultado(cenario(b))}</div></div>
+    <h2>Painéis</h2><div id="gbi"></div>
+    <h2>Indicadores do plano de ação</h2><div id="gind">${blocoIndicadores(p.indicadores.map(i => ({ ...i, modelo: null })))}</div>`;
+  desenharGeralBI(p);
+}
+function desenharGeralBI(p) {
+  BI.desenhar($('gbi'), { docs: [], R: { registros: p.registros, todos: p.todos, afastamentos: p.afastamentos, avisos: [] }, op, cenario: cenario(p.base), oculta: sensivel, publico: true });
+}
+async function publicar() {
+  const p = resumoAtual();
+  if (base_ && p) await Nuvem.pedir('publicar', { painel: p });
+}
+
 /* ---------- relatório ---------- */
 function desenharRel() {
   if (!docs.length) { $('relatorio').innerHTML = vazio; return; }
@@ -266,8 +296,8 @@ async function exportar() {
 }
 
 /* ---------- ligação ---------- */
-const DESENHOS = { arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
-let aba = 'arquivos';
+const DESENHOS = { geral: desenharGeral, arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
+let aba = 'geral', publico = false;
 function atualizar() {
   R = A.consolidar(docs, op);
   if (aba !== 'arquivos') desenharArquivos();
@@ -283,6 +313,7 @@ $('abas').onclick = e => e.target.dataset.a && abrir(e.target.dataset.a);
 $('arq').onchange = e => { receber(e.target.files); e.target.value = ''; };
 for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev, e => {
   e.preventDefault();
+  if (publico) return;
   $('solta').classList.toggle('sobre', ev === 'dragover');
   if (ev === 'drop' && e.dataTransfer.files.length) { abrir('arquivos'); receber(e.dataTransfer.files); }
 });
@@ -301,7 +332,7 @@ $('limpar').onclick = async () => {
 const alvo = s => { const [d, t, k] = s.split('.'); return [docs[d].tabelas[t], k]; };
 document.addEventListener('change', e => {
   const x = e.target, ds = x.dataset;
-  if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); desenharPainel(); }
+  if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); aba === 'geral' ? desenharGeralBI(fonte()) : desenharPainel(); }
   else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); guardar(ds.tipo); }
   else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar(); guardar(ds.mapa);  }
   else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); guardar(ds.cab); }
@@ -314,7 +345,12 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   const x = e.target;
-  if (x.id === 'sp' || x.id === 'sa') {
+  if (x.id === 'gsp' || x.id === 'gsa') {
+    sim[x.id.slice(1)] = +x.value;
+    const p = fonte(), c = cenario(p.base);
+    $('gvp').textContent = `${sim.sp}% de ${nf(p.base.nConv)}`; $('gva').textContent = `${sim.sa}% de ${nf(p.base.nAct)}`;
+    $('gres').innerHTML = resultado(c); desenharGeralBI(p);
+  } else if (x.id === 'sp' || x.id === 'sa') {
     sim[x.id] = +x.value;
     const b = base();
     $('vp').textContent = `${sim.sp}% de ${nf(b.nConv)}`; $('va').textContent = `${sim.sa}% de ${nf(b.nAct)}`;
@@ -326,11 +362,11 @@ document.addEventListener('click', e => {
   if (!x) return;
   const ds = x.dataset;
   if (ds.modelo) baixarModelo(ds.modelo);
-  else if (ds.bi) { BI.clicar(ds.bi, ds.v); desenharPainel(); }
+  else if (ds.bi) { BI.clicar(ds.bi, ds.v); aba === 'geral' ? desenharGeralBI(fonte()) : desenharPainel(); }
   else if (ds.rm) {
     if (ocupado) return;
     const d = docs[+ds.rm];
-    if (base_ && d.id) { if (ehAdmin() && confirm('Remover "' + d.nome + '" da base?')) Nuvem.pedir('remover', { id: d.id }).then(sincronizar).catch(e => alert(e.message)); }
+    if (base_ && d.id) { if (ehAdmin() && confirm('Remover "' + d.nome + '" da base?')) Nuvem.pedir('remover', { id: d.id }).then(sincronizar).then(publicar).catch(e => alert(e.message)); }
     else { docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
   }
   else if (ds.pag) { ver.pag += +ds.pag; desenharLinhas(); }
@@ -371,7 +407,7 @@ $('exemplo').onclick = () => {
 function guardar(ref) {
   if (!base_) return;
   const [di, ti] = ref.split('.').map(Number), d = docs[di], t = d?.tabelas[ti];
-  if (d?.id) Nuvem.pedir('ajustar', { id: d.id, tabela: ti, tipo: t.tipo, mapa: t.mapa, cabecalho: t.cabecalho }).then(r => { base_.versao = r.versao; }).catch(e => alert(e.message));
+  if (d?.id) Nuvem.pedir('ajustar', { id: d.id, tabela: ti, tipo: t.tipo, mapa: t.mapa, cabecalho: t.cabecalho }).then(r => { base_.versao = r.versao; return publicar(); }).catch(e => alert(e.message));
 }
 async function sincronizar() {
   const j = await Nuvem.pedir('lista');
@@ -388,44 +424,64 @@ function porta(estado) {
   $('porta').innerHTML = `<form class="caixa" id="formPorta"><h3>${novo ? 'Primeiro acesso: criar as senhas' : 'Entrar no sistema'}</h3>
     ${novo ? `<label class="c">Código de instalação<input type="password" name="codigo" required autocomplete="off"></label>
       <label class="c">Senha do administrador (pode apagar)<input type="password" name="admin" minlength="8" required autocomplete="new-password"></label>
-      <label class="c">Senha da equipe (adiciona e consulta)<input type="password" name="equipe" minlength="8" required autocomplete="new-password"></label>`
+      <label class="c">Senha do operador (adiciona documentos)<input type="password" name="equipe" minlength="8" required autocomplete="new-password"></label>`
     : '<label class="c">Senha<input type="password" name="senha" required autocomplete="current-password"></label>'}
-    <p class="erro" id="erroPorta" role="alert"></p><button class="btn">${novo ? 'Criar senhas' : 'Entrar'}</button></form>`;
+    <p class="erro" id="erroPorta" role="alert"></p><button class="btn">${novo ? 'Criar senhas' : 'Entrar'}</button><button type="button" class="btn d" id="fechar">Voltar ao painel</button></form>`;
+  $('fechar').onclick = () => { $('porta').hidden = true; };
   $('formPorta').onsubmit = async e => {
     e.preventDefault();
     try { await Nuvem.pedir(novo ? 'configurar' : 'entrar', Object.fromEntries(new FormData(e.target))); $('porta').hidden = true; await ligar(); }
     catch (err) { $('erroPorta').textContent = err.message; }
   };
 }
+/* visitante: só o painel aberto, sem senha */
+async function carregarPublico() {
+  const j = await Nuvem.pedir('painel');
+  const mudou = (j.painel?.data || null) !== (publicado?.data || null);
+  publicado = j.painel;
+  if (mudou) desenharGeral();
+}
 async function ligar() {
   let e;
   try { e = await Nuvem.pedir('estado'); }
   catch { $('selo').textContent = 'Modo local: nada é salvo, os dados somem ao fechar a página'; return; }
-  if (!e.papel) return porta(e);
+  if (!e.papel) {
+    publico = true;
+    $('selo').textContent = 'Painel aberto: mostra somente totais';
+    $('operar').hidden = false; $('limpar').hidden = true; $('abas').hidden = true;
+    $('operar').onclick = () => porta(e);
+    await carregarPublico();
+    desenharGeral();
+    return;
+  }
+  publico = false;
   base_ = { papel: e.papel, sal: e.sal, versao: e.versao };
-  $('porta').hidden = true;
+  $('porta').hidden = true; $('operar').hidden = true; $('abas').hidden = false;
   $('selo').textContent = 'Arquivos lidos no seu computador; na base ficam só os dados, sem nomes nem matrículas';
-  $('quem').textContent = e.papel === 'admin' ? 'Administrador' : 'Equipe';
+  $('quem').textContent = e.papel === 'admin' ? 'Administrador' : 'Operador';
   $('quem').hidden = $('sair').hidden = false;
   $('senhas').hidden = $('limpar').hidden = e.papel !== 'admin';
   $('exemplo').hidden = true;
   await sincronizar();
+  await publicar();
 }
 $('sair').onclick = async () => { try { await Nuvem.pedir('sair', {}); } finally { location.reload(); } };
 $('senhas').onclick = async () => {
-  const papel = confirm('OK: trocar a senha da EQUIPE.\nCancelar: trocar a senha do ADMIN.') ? 'equipe' : 'admin';
+  const papel = confirm('OK: trocar a senha do OPERADOR.\nCancelar: trocar a senha do ADMIN.') ? 'equipe' : 'admin';
   const nova = prompt('Nova senha (mínimo 8 caracteres) para ' + papel + ':');
   if (nova) try { await Nuvem.pedir('senha', { papel, nova }); alert('Senha trocada.'); } catch (e) { alert(e.message); }
 };
 setInterval(async () => {
-  if (!base_ || ocupado || document.hidden || /INPUT|SELECT/.test(document.activeElement?.tagName)) return;
+  if (document.hidden || /INPUT|SELECT/.test(document.activeElement?.tagName)) return;
+  if (publico) { carregarPublico().catch(() => {}); return; }
+  if (!base_ || ocupado) return;
   try {
     const e = await Nuvem.pedir('estado');
     if (!e.papel) location.reload(); else if (e.versao !== base_.versao) await sincronizar();
   } catch { /* sem rede agora: tenta de novo depois */ }
 }, 20000);
 
-window.EP = { receber, estado: () => ({ docs, R, base: base_ }), pronto: null };
+window.EP = { receber, estado: () => ({ docs, R, base: base_, publicado }), pronto: null };
 atualizar();
 window.EP.pronto = ligar();
 })();
