@@ -28,6 +28,25 @@ function gravar(string $f, $v): void {
     if (file_put_contents($tmp, GUARDA . json_encode($v, JSON_UNESCAPED_UNICODE)) === false || !rename($tmp, $f)) falha(500, 'Não consegui salvar no servidor.');
 }
 
+/* RGF Anexo 1 do Poder Executivo de Criciúma (IBGE 4204608), declarado ao Tesouro Nacional (Siconfi) */
+function buscarFiscal(): ?array {
+    $ano = (int)gmdate('Y');
+    foreach ([$ano, $ano - 1] as $a) foreach ([3, 2, 1] as $q) {
+        $c = curl_init("https://apidatalake.tesouro.gov.br/ords/siconfi/tt/rgf?an_exercicio=$a&in_periodicidade=Q&nr_periodo=$q&co_tipo_demonstrativo=RGF&no_anexo=RGF-Anexo%2001&co_poder=E&id_ente=4204608");
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15, CURLOPT_CONNECTTIMEOUT => 8]);
+        $r = curl_exec($c);
+        if ($r === false || curl_getinfo($c, CURLINFO_RESPONSE_CODE) !== 200) return null;   // sem resposta: não insiste
+        $rcl = $dtp = null;
+        foreach (json_decode($r)->items ?? [] as $i) {
+            if ($i->coluna !== 'Valor') continue;
+            if (str_contains($i->conta, 'QUIDA AJUSTADA PARA') && str_contains($i->conta, 'PESS')) $rcl = (float)$i->valor;
+            if (str_contains($i->conta, 'DESPESA TOTAL COM PESSOAL - DTP')) $dtp = (float)$i->valor;
+        }
+        if ($rcl > 0 && $dtp > 0) return ['rcl' => $rcl, 'dtp' => $dtp, 'periodo' => "{$q}º quadrimestre de $a"];
+    }
+    return null;
+}
+
 $D = pasta();
 $cfg = ler("$D/config.php");
 $usuarios = fn(): array => array_values((array)(ler("$D/usuarios.php") ?? []));
@@ -50,6 +69,18 @@ $versao = (int)(ler("$D/versao.php") ?? 0);
 if ($a === 'estado') {
     echo json_encode(['pronto' => $temAdmin(), 'papel' => $papel, 'nome' => $eu->nome ?? null, 'id' => $eu->id ?? null,
         'versao' => $papel ? $versao : 0, 'sal' => $opera ? $cfg->sal : null], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+/* dado público: guardado por um dia para não consultar o Tesouro a cada acesso */
+if ($a === 'fiscal') {
+    $g = ler("$D/fiscal.php");
+    if (!$g || $g->quando < time() - (isset($g->rcl) ? 86400 : 600)) {
+        $n = function_exists('curl_init') ? buscarFiscal() : null;
+        if ($n || !isset($g->rcl)) $g = (object)(($n ?? []) + ['quando' => time()]);
+        else $g->quando = time() - 85800;
+        gravar("$D/fiscal.php", $g);
+    }
+    echo json_encode(['fiscal' => isset($g->rcl) ? $g : null], JSON_UNESCAPED_UNICODE);
     exit;
 }
 if ($a === 'painel') {

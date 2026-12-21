@@ -167,6 +167,21 @@ function desenharLinhas() {
 /* ---------- simulador ---------- */
 const BANDAS = [[0, 48.6, 'Regular', '#15803d', 'Sem restrição da LRF.'], [48.6, 51.3, 'Em alerta', '#b45309', 'O Tribunal de Contas emite alerta (LRF, art. 59).'], [51.3, 54, 'Limite prudencial', '#c2410c', 'LRF, art. 22: restrições a aumento, criação de cargo e provimento, com exceções legais.'], [54, 1e9, 'Acima do limite máximo', '#b91c1c', 'LRF, art. 23: o excesso deve ser eliminado em dois quadrimestres.']];
 const vinc = n => R.porVinculo.find(v => v.nome === n) || { prof: 0, medio: null };
+let oficial = null;   /* receita e despesa de pessoal vindas do Tesouro Nacional */
+/* cruza o que os documentos dizem com o que o município declarou */
+function conferir() {
+  const linhas = [];
+  if (!oficial) return linhas;
+  for (const [k, nome] of [['rcl', 'Receita Corrente Líquida'], ['dtp', 'Despesa com pessoal']]) {
+    const doc = R.fiscal[k][0]?.valor;
+    if (!doc) continue;
+    const dif = (doc - oficial[k]) / oficial[k] * 100;
+    linhas.push(Math.abs(dif) <= 1 ? `${nome}: o documento confere com o Tesouro.` : `${nome}: o documento informa ${brl(doc)} e o Tesouro ${brl(oficial[k])} (diferença de ${f1(dif)}%). Confira o período e a origem.`);
+  }
+  const folha = R.porVinculo.filter(v => v.nome !== 'Conveniado').reduce((a, v) => a + v.custo, 0) * 13.33;
+  if (folha) linhas.push(folha > oficial.dtp ? `Atenção: a folha enviada, projetada em um ano (${brl(folha)}), é maior que toda a despesa de pessoal do município. Há erro ou duplicidade nos documentos.` : `A folha enviada, sem conveniados, projeta ${brl(folha)} por ano: ${f1(folha / oficial.dtp * 100)}% da despesa de pessoal do município.`);
+  return linhas;
+}
 function base() {
   const ef = vinc('Efetivo'), act = vinc('ACT / temporário'), conv = vinc('Conveniado');
   return {
@@ -174,8 +189,10 @@ function base() {
     ef: sim.ef ?? (ef.medio ? Math.round(ef.medio) : null),
     act: sim.act ?? (act.medio ? Math.round(act.medio) : null),
     conv: sim.conv ?? (conv.medio ? Math.round(conv.medio) : null),
-    rcl: sim.rcl ?? R.fiscal.rcl[0]?.valor ?? null,
-    dtp: sim.dtp ?? R.fiscal.dtp[0]?.valor ?? null
+    rcl: sim.rcl ?? oficial?.rcl ?? R.fiscal.rcl[0]?.valor ?? null,
+    dtp: sim.dtp ?? oficial?.dtp ?? R.fiscal.dtp[0]?.valor ?? null,
+    fonte: oficial && (sim.rcl ?? oficial.rcl) === oficial.rcl && (sim.dtp ?? oficial.dtp) === oficial.dtp ? `Receita e despesa de pessoal: Tesouro Nacional (Siconfi), RGF do Poder Executivo de Criciúma, ${oficial.periodo}, 12 meses.` : '',
+    conferencia: conferir()
   };
 }
 function cenario(b = base()) {
@@ -206,6 +223,7 @@ function resultado(c = cenario()) {
   return `<div class="caixa"><p><span class="faixa" style="background:${c.banda[3]}">${c.banda[2]}</span> <b>${f1(c.pct)}%</b> da receita vai para pessoal (hoje: ${f1(c.p0)}%).</p>
     <p style="margin-top:8px">${c.banda[4]}</p>
     <p style="margin-top:8px">Acréscimo anual: <b>${brl(c.add)}</b>. ${c.margem >= 0 ? `Ainda cabem <b>${brl(c.margem)}</b> por ano antes do limite prudencial.` : `Passa do limite prudencial em <b>${brl(-c.margem)}</b> por ano.`}</p></div>
+    ${c.b.fonte ? `<p class="mut">${esc(c.b.fonte)}</p>` : ''}${(c.b.conferencia || []).map(t => `<div class="nota">${esc(t)}</div>`).join('')}
     <div class="calc">${esc(c.memoria)}</div>`;
 }
 function desenharSim() {
@@ -486,6 +504,8 @@ async function ligar() {
   let e;
   try { e = await Nuvem.pedir('estado'); }
   catch { $('selo').textContent = 'Modo local: nada é salvo, os dados somem ao fechar a página'; return; }
+  /* se o Tesouro não responder, o sistema segue com os documentos */
+  Nuvem.pedir('fiscal').then(r => { oficial = r.fiscal; if (oficial) atualizar(); }).catch(() => {});
   if (!e.papel) return porta(e);
   $('porta').hidden = true;
   $('quem').textContent = e.nome;
