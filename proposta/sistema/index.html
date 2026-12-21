@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EducaPlan TCE — Sistema</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="topo">
+  <a class="logo" href="../"><i>EP</i>EducaPlan TCE</a>
+  <span class="selo">Os arquivos são lidos no seu computador e não são enviados a nenhum servidor</span>
+  <button class="btn d sm" id="limpar">Limpar tudo</button>
+</header>
+<nav class="abas" id="abas">
+  <button data-a="arquivos" class="on">1 · Arquivos</button>
+  <button data-a="painel">2 · Painel</button>
+  <button data-a="dados">3 · Dados lidos</button>
+  <button data-a="simulador">4 · Simulador</button>
+  <button data-a="relatorio">5 · Relatório</button>
+</nav>
+<main>
+  <section id="arquivos">
+    <label class="solta" id="solta">
+      <input type="file" id="arq" multiple hidden>
+      <b>Arraste os documentos aqui ou clique para escolher</b>
+      <span>Vários de uma vez: Excel, CSV, ODS, PDF (inclusive escaneado), Word, fotos, TXT, XML, JSON e ZIP</span>
+    </label>
+    <p class="linha"><button class="btn d sm" id="exemplo">Carregar arquivos de exemplo (fictícios)</button><span id="prog" role="status"></span></p>
+    <div id="lista"></div>
+  </section>
+  <section id="painel" hidden></section>
+  <section id="dados" hidden></section>
+  <section id="simulador" hidden></section>
+  <section id="relatorio" hidden></section>
+</main>
+<script src="analise.js"></script>
+<script src="leitor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
