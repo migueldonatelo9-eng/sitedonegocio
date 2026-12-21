@@ -13,6 +13,9 @@ const chaves = new Set();
 const op = { soProf: true, encargosPct: 0 };
 const sim = { sp: 0, sa: 0, ef: null, act: null, conv: null, contado: false, rcl: null, dtp: null };
 const ver = { d: 0, t: 0, pag: 0, busca: '' };
+const prem = { ...Indicadores.PADRAO };
+const PREMISSAS = [['profPorTurma', 'Professores por turma'], ['prazoAnos', 'Prazo da substituição (anos)'], ['metaConversao', 'Meta de conversão (%)'], ['idadeMulher', 'Aposentadoria: idade mulher'], ['idadeHomem', 'Aposentadoria: idade homem'], ['anosServico', 'Anos mínimos de serviço'], ['maxAte1', 'Máx. alunos/prof. 0–1 ano'], ['max2a3', 'Máx. alunos/prof. 2–3 anos'], ['max4a5', 'Máx. alunos/prof. 4–5 anos'], ['atendeCreche', 'Atendimento creche (%)'], ['atendePre', 'Atendimento pré-escola (%)'], ['fundebRec', 'Receita do Fundeb, 12 meses (R$)'], ['fundebProf', 'Gasto do Fundeb com profissionais (R$)']];
+const indicadores = () => Indicadores.calcular(docs, prem, { encargosPct: op.encargosPct, base: { ...base(), contado: sim.contado } });
 
 /* ---------- arquivos ---------- */
 async function assinatura(f) {
@@ -34,7 +37,7 @@ function receber(arquivos) {
         const novos = await Leitor.ler(f, aviso);
         if (g !== geracao) return;
         chaves.add(k);
-        for (const d of novos) d.tabelas.forEach(t => A.preparar(t));
+        for (const d of novos) d.tabelas.forEach(t => { t.arquivo = d.nome; A.preparar(t); });
         docs.push(...novos);
       } catch (e) {
         docs.push({ nome: f.name, tabelas: [], notas: [], erro: e.message || 'Falha na leitura.' });
@@ -196,12 +199,38 @@ function desenharSim() {
   <div id="res">${resultado()}</div>`;
 }
 
+/* ---------- indicadores do TCE ---------- */
+function blocoIndicadores(lista) {
+  let grupo = '';
+  return lista.map(i => {
+    const cab = i.grupo !== grupo ? `<h2>${esc(grupo = i.grupo)}</h2>` : '';
+    return cab + `<div class="caixa"><h3>${esc(i.titulo)} <span class="estado ${i.falta ? 'falta' : 'ok'}">${i.falta ? 'Falta dado' : 'Calculado'}</span></h3>
+      ${i.resumo ? `<p>${esc(i.resumo)}</p>` : ''}
+      ${i.linhas.length ? tabela(i.colunas, i.linhas.map(l => l.map(esc))) : i.falta ? '' : '<p class="mut">Nenhum caso encontrado nos arquivos.</p>'}
+      ${i.falta ? `<p class="mut">${esc(i.falta)}${i.modelo ? ` <button class="btn d sm nao-imprimir" data-modelo="${i.modelo}">Baixar modelo</button>` : ''}</p>` : ''}
+      ${i.nota ? `<p class="mut">${esc(i.nota)}</p>` : ''}</div>`;
+  }).join('');
+}
+function desenharInd() {
+  if (!docs.length) { $('indicadores').innerHTML = vazio; return; }
+  const lista = indicadores(), aberto = $('indicadores').querySelector('details')?.open;
+  $('indicadores').innerHTML = `<div class="kp"><div><b>${lista.filter(i => !i.falta).length} de ${lista.length}</b><span>Indicadores calculados</span></div></div>
+    <details class="caixa nao-imprimir"${aberto ? ' open' : ''}><summary>Premissas (ajuste conforme as regras do município)</summary><div class="campos">${PREMISSAS.map(([k, r]) => `<label class="c">${r}<input type="text" inputmode="decimal" data-prem="${k}" value="${prem[k] == null ? '' : prem[k].toLocaleString('pt-BR')}"></label>`).join('')}</div></details>
+    ${blocoIndicadores(lista)}`;
+}
+function baixarModelo(nome) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + Indicadores.MODELOS[nome].join('\n') + '\n'], { type: 'text/csv' }));
+  a.download = 'modelo_' + nome + '.csv'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /* ---------- relatório ---------- */
 function desenharRel() {
   if (!docs.length) { $('relatorio').innerHTML = vazio; return; }
   $('relatorio').innerHTML = `<div class="linha nao-imprimir"><button class="btn" id="xlsx">Baixar Excel</button><button class="btn d" id="pdf">Imprimir / salvar em PDF</button></div>
     <h2>Relatório executivo</h2><p class="mut">Gerado em ${new Date().toLocaleDateString('pt-BR')} a partir de ${docs.filter(d => !d.erro).length} arquivo(s). Não constitui parecer contábil ou jurídico.</p>
-    ${blocos()}<h2>Cenário simulado</h2>${resultado()}
+    ${blocos()}<h2>Cenário simulado</h2>${resultado()}${blocoIndicadores(indicadores())}
     <h2>Arquivos considerados</h2>${tabela(['Arquivo', 'Situação'], docs.map(d => [esc(d.nome), esc(d.erro || `${d.tabelas.length} tabela(s) lida(s)`)]))}`;
 }
 async function exportar() {
@@ -217,11 +246,12 @@ async function exportar() {
   aba('Conferência', [['Ponto de atenção'], ...R.avisos.map(a => [a])]);
   aba('Arquivos', [['Arquivo', 'Situação'], ...docs.map(d => [d.nome, d.erro || d.tabelas.length + ' tabela(s)'])]);
   if (!c.faltam) aba('Memória de cálculo', c.memoria.split('\n').map(l => [l]));
+  indicadores().forEach(i => aba((i.id[0].toUpperCase() + i.id.slice(1)).slice(0, 31), [[i.titulo], ...(i.resumo ? [[i.resumo]] : []), ...(i.linhas.length ? [i.colunas, ...i.linhas] : [[i.falta || 'Nenhum caso encontrado']]), ...(i.nota ? [[i.nota]] : [])]));
   XLSX.writeFile(wb, 'educaplan-dados.xlsx');
 }
 
 /* ---------- ligação ---------- */
-const DESENHOS = { arquivos: desenharArquivos, painel: desenharPainel, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
+const DESENHOS = { arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
 let aba = 'arquivos';
 function atualizar() {
   R = A.consolidar(docs, op);
@@ -243,6 +273,7 @@ for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev
 });
 $('limpar').onclick = () => {
   geracao++; BI.limpar(); docs = []; chaves.clear(); ocupado = false; fila = Promise.resolve();
+  Object.assign(prem, Indicadores.PADRAO);
   Object.assign(sim, { sp: 0, sa: 0, ef: null, act: null, conv: null, contado: false, rcl: null, dtp: null });
   $('prog').textContent = ''; abrir('arquivos'); atualizar();
 };
@@ -251,8 +282,9 @@ document.addEventListener('change', e => {
   const x = e.target, ds = x.dataset;
   if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); desenharPainel(); }
   else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); }
-  else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar(); }
+  else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar();  }
   else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); }
+  else if (ds.prem) { const n = A.num(x.value); prem[ds.prem] = n === null || n < 0 ? Indicadores.PADRAO[ds.prem] : n; desenharInd(); }
   else if (ds.sim) { sim[ds.sim] = A.num(x.value); desenharSim(); }
   else if (x.id === 'soProf') { op.soProf = x.value === '1'; atualizar(); }
   else if (x.id === 'enc') { op.encargosPct = Math.min(Math.max(+x.value || 0, 0), 100); atualizar(); }
@@ -272,7 +304,8 @@ document.addEventListener('click', e => {
   const x = e.target.closest('button');
   if (!x) return;
   const ds = x.dataset;
-  if (ds.bi) { BI.clicar(ds.bi, ds.v); desenharPainel(); }
+  if (ds.modelo) baixarModelo(ds.modelo);
+  else if (ds.bi) { BI.clicar(ds.bi, ds.v); desenharPainel(); }
   else if (ds.rm) { if (ocupado) return; docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
   else if (ds.pag) { ver.pag += +ds.pag; desenharLinhas(); }
   else if (ds.fiscal) { sim[ds.fiscal] = +ds.v; desenharSim(); }
@@ -291,7 +324,21 @@ $('exemplo').onclick = () => {
   const conv = [['CEI', 'Vínculo', 'Quantidade de professores', 'Custo médio por professor']];
   for (let i = 9; i <= 20; i++) conv.push(['CEI ' + String(i).padStart(2, '0') + ' (fictício)', 'Afasc', 12 + i % 4, '6400,00']);
   const rgf = [['Demonstrativo fictício', 'Valor'], ['Receita Corrente Líquida', '920.000.000,00'], ['Despesa total com pessoal', '437.000.000,00']];
-  receber([csv('exemplo_folha_11-2026.csv', folha), csv('exemplo_conveniados.csv', conv), csv('exemplo_rgf.csv', rgf)]);
+  const cei = i => 'CEI ' + String(i).padStart(2, '0') + ' (fictício)', dia = (d, m, a) => [d, m, a].map((x, i) => String(x).padStart(i < 2 ? 2 : 4, '0')).join('/');
+  const serv = [['Matrícula', 'Cargo', 'Vínculo', 'Sexo', 'Data de nascimento', 'Data de admissão']];
+  for (let i = 1; i <= 70; i++) serv.push([1000 + i, 'Professor', 'Efetivo', i % 6 ? 'F' : 'M', dia(10, i % 12 + 1, 1962 + i % 30), dia(1, 3, 2000 + i % 20)]);
+  const turmas = [['Unidade', 'Turma', 'Faixa etária', 'Alunos', 'Professores', 'Auxiliares', 'Capacidade']];
+  for (let i = 1; i <= 20; i++) ['0 a 1 ano', '2 a 3 anos', '4 a 5 anos'].forEach((f, k) => turmas.push([cei(i), 'Turma ' + (k + 1), f, [12, 18, 22][k] + i % 5, 1, k < 2 ? 1 : 0, [15, 22, 25][k]]));
+  const des = [['Matrícula', 'Unidade', 'Vínculo', 'Data de desligamento', 'Motivo do desligamento']];
+  for (let i = 1; i <= 30; i++) des.push([3000 + i, cei(i % 9 + 1), i % 6 ? 'ACT' : 'Efetivo', dia(15, i % 11 + 1, 2026), i % 6 ? 'Fim de contrato' : 'Exoneração a pedido']);
+  const afa = [['Matrícula', 'Unidade', 'Motivo', 'Data de início', 'Dias']];
+  for (let i = 1; i <= 48; i++) afa.push([1000 + i, cei(i % 8 + 1), ['Atestado médico', 'Licença maternidade', 'Atestado médico', 'Licença prêmio'][i % 4], dia(5, i % 11 + 1, 2026), [10, 120, 15, 90][i % 4]]);
+  const fila = [['Bairro', 'Faixa etária', 'Quantidade']];
+  ['Bairro Norte', 'Bairro Sul', 'Bairro Centro', 'Bairro Leste'].forEach((b, i) => fila.push([b, '0 a 3', 90 - i * 17], [b, '4 a 5', 20 - i * 4]));
+  const nasc = [['Ano', 'Nascidos vivos']];
+  for (let a = 2018; a <= 2025; a++) nasc.push([a, 1480 - (a - 2018) * 22]);
+  rgf.push(['Receitas do Fundeb', '180.000.000,00'], ['Fundeb: remuneração dos profissionais', '133.000.000,00']);
+  receber([csv('exemplo_folha_11-2026.csv', folha), csv('exemplo_conveniados.csv', conv), csv('exemplo_rgf.csv', rgf), csv('exemplo_servidores.csv', serv), csv('exemplo_turmas.csv', turmas), csv('exemplo_desligamentos.csv', des), csv('exemplo_afastamentos.csv', afa), csv('exemplo_fila_espera.csv', fila), csv('exemplo_nascimentos.csv', nasc)]);
 };
 
 window.EP = { receber, estado: () => ({ docs, R }) };

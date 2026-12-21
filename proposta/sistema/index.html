@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <title>EducaPlan TCE — Sistema</title>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
 <header class="topo">
@@ -16,9 +16,10 @@
 <nav class="abas" id="abas">
   <button data-a="arquivos" class="on">1 · Arquivos</button>
   <button data-a="painel">2 · Painel BI</button>
-  <button data-a="dados">3 · Dados lidos</button>
-  <button data-a="simulador">4 · Simulador</button>
-  <button data-a="relatorio">5 · Relatório</button>
+  <button data-a="indicadores">3 · Indicadores TCE</button>
+  <button data-a="dados">4 · Dados lidos</button>
+  <button data-a="simulador">5 · Simulador</button>
+  <button data-a="relatorio">6 · Relatório</button>
 </nav>
 <main>
   <section id="arquivos">
@@ -31,13 +32,15 @@
     <div id="lista"></div>
   </section>
   <section id="painel" hidden></section>
+  <section id="indicadores" hidden></section>
   <section id="dados" hidden></section>
   <section id="simulador" hidden></section>
   <section id="relatorio" hidden></section>
 </main>
-<script src="analise.js"></script>
-<script src="leitor.js"></script>
-<script src="bi.js"></script>
-<script src="app.js"></script>
+<script src="analise.js?v=3"></script>
+<script src="leitor.js?v=3"></script>
+<script src="indicadores.js?v=3"></script>
+<script src="bi.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -77,6 +77,18 @@ function mapear(cab) {
   return m;
 }
 
+/* planilhas de apoio aos indicadores: reconhecidas pelos títulos, nunca somadas como professores */
+function tipoApoio(colunas, nome) {
+  const h = colunas.map(norm), tem = re => h.some(c => re.test(c)), n = norm(nome).replace(/[_\-.]/g, ' ');
+  const pago = tem(/salari|remunera|vencimento|proventos|custo/);
+  if (!pago && tem(/deslig|exonera|rescis|data de saida|vacancia/)) return 'desligamentos';
+  if (tem(/(cargos?|vagas?) (criad|previst|autorizad|existent)|(criad|previst|autorizad)[oa]s?$/) && tem(/cargo/)) return 'quadro';
+  if (!pago && tem(/turma|faixa etaria/) && tem(/alunos|criancas|matriculad|capacidade|turmas/)) return 'turmas';
+  if (tem(/bairro|regiao/) && (/fila|espera|demanda/.test(n) || tem(/fila|espera|solicitacao|inscricao/))) return 'fila';
+  if (tem(/^ano/) && tem(/nascid|nascimentos|natalidade|populacao/)) return 'nascimentos';
+  return null;
+}
+
 function tipoDe(m) {
   const tem = k => k in m;
   if (tem('motivo') || (tem('dias') && (tem('inicio') || tem('matricula') || tem('nome')))) return 'afastamentos';
@@ -86,7 +98,7 @@ function tipoDe(m) {
   if (tem('unidade') && (tem('alunos') || tem('salario') || tem('custo'))) return 'unidades';
   return 'outra';
 }
-const TIPOS = { folha: 'Folha / servidores', unidades: 'Unidades / totais por grupo', afastamentos: 'Afastamentos', outra: 'Outra (só leitura)', ignorar: 'Ignorar' };
+const TIPOS = { folha: 'Folha / servidores', unidades: 'Unidades / totais por grupo', afastamentos: 'Afastamentos', turmas: 'Turmas e capacidade', quadro: 'Quadro de cargos', desligamentos: 'Desligamentos', fila: 'Fila de espera', nascimentos: 'Nascimentos / população', outra: 'Outra (só leitura)', ignorar: 'Ignorar' };
 
 function preparar(t) {
   const h = t.cabecalho ?? acharCabecalho(t.linhas);
@@ -97,7 +109,7 @@ function preparar(t) {
   t.colunas = cab;
   t.dados = t.linhas.slice(h + 1).filter(l => l.some(x => String(x ?? '').trim() !== ''));
   t.mapa = t.mapa || (h >= 0 ? mapear(cab) : {});
-  t.tipo = t.tipo || tipoDe(t.mapa);
+  t.tipo = t.tipo || (h >= 0 && tipoApoio(cab, t.nome + ' ' + (t.arquivo || ''))) || tipoDe(t.mapa);
   return t;
 }
 
@@ -124,17 +136,21 @@ function competencia(v) {
 }
 
 /* Procura Receita Corrente Líquida e Despesa com Pessoal em qualquer tabela ou texto. */
-const RX_FISCAL = { rcl: /receita corrente liquida|\brcl\b/, dtp: /despesa (total |liquida )?(com |de )pessoal|\bdtp\b/ };
+const RX_FISCAL = {
+  dtp: /despesa (total |liquida )?(com |de )pessoal|\bdtp\b/,
+  fundebProf: /(profissionais da educacao|remuneracao dos profissionais).*fundeb|fundeb.*(profissionais|remuneracao)/,
+  fundebRec: /receitas? (recebidas? |totais? |total )?(do |com o |de recursos do )?fundeb|total.*receitas?.*fundeb/,
+  rcl: /receita corrente liquida|\brcl\b/
+};
 function fiscal(docs) {
-  const achados = { rcl: [], dtp: [] };
+  const achados = { rcl: [], dtp: [], fundebRec: [], fundebProf: [] };
   const olhar = (linha, numeros, fonte) => {
     const t = norm(linha);
-    if (/limite|alerta|prudencial|percentual|sobre a (rcl|receita)/.test(t)) return;
+    if (/limite|alerta|prudencial|percentual|minimo|sobre a (rcl|receita)/.test(t)) return;
     const valor = numeros.find(n => n >= 1e6);
     if (valor === undefined) return;
-    const dtp = RX_FISCAL.dtp.test(t), rcl = RX_FISCAL.rcl.test(t);
-    if (dtp) achados.dtp.push({ valor, fonte, linha: String(linha).slice(0, 160) });
-    else if (rcl) achados.rcl.push({ valor, fonte, linha: String(linha).slice(0, 160) });
+    const chave = Object.keys(RX_FISCAL).find(k => RX_FISCAL[k].test(t));
+    if (chave) achados[chave].push({ valor, fonte, linha: String(linha).slice(0, 160) });
   };
   const numerosDoTexto = s => [...String(s).matchAll(/\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:,\d+)?/g)].map(m => {
     const resto = norm(s.slice(m.index + m[0].length, m.index + m[0].length + 10));
@@ -145,7 +161,7 @@ function fiscal(docs) {
     for (const t of d.tabelas) t.linhas.forEach((l, i) => {
       l.forEach((c, j) => {
         const s = norm(c);
-        if (!s || !(RX_FISCAL.rcl.test(s) || RX_FISCAL.dtp.test(s))) return;
+        if (!s || !Object.values(RX_FISCAL).some(re => re.test(s))) return;
         let ns = l.slice(j + 1).map(num).filter(n => n !== null);
         if (!ns.length) ns = numerosDoTexto(String(c));
         if (!ns.length && t.linhas[i + 1]) ns = [num(t.linhas[i + 1][j])].filter(n => n !== null);
@@ -154,8 +170,7 @@ function fiscal(docs) {
     });
     if (d.texto) for (const l of d.texto.split('\n')) {
       const s = norm(l);
-      const m = s.match(RX_FISCAL.dtp) || s.match(RX_FISCAL.rcl);
-      if (m) olhar(l, numerosDoTexto(l), d.nome);
+      if (Object.values(RX_FISCAL).some(re => re.test(s))) olhar(l, numerosDoTexto(l), d.nome);
     }
   }
   for (const k in achados) achados[k] = achados[k].filter((a, i, v) => v.findIndex(b => b.valor === a.valor) === i).slice(0, 8);
@@ -181,7 +196,7 @@ function consolidar(docs, op = {}) {
   const avisos = [], regs = [], afast = [], vistos = new Set();
   let repetidas = 0, semValor = 0, semVinculo = 0, naoProf = 0, totais = 0, negativos = 0;
   for (const d of docs) for (const t of d.tabelas) {
-    if (t.tipo === 'ignorar' || t.tipo === 'outra') continue;
+    if (!['folha', 'unidades', 'afastamentos'].includes(t.tipo)) continue;
     const m = t.mapa, val = (l, k) => (k in m ? l[m[k]] : undefined);
     const doContexto = vinculoDe(t.nome + ' ' + d.nome.replace(/[_\-.]/g, ' '));
     const compContexto = competencia(t.nome) || competencia(d.nome);
@@ -219,6 +234,9 @@ function consolidar(docs, op = {}) {
       regs.push({ tipo: t.tipo, vinculo, unidade: unidade || 'Não informada', cargo, qtd, custo, comp, mat: norm(mat), origem: d.nome });
     }
   }
+  /* cadastro sem valor de quem já está na folha não conta de novo */
+  const pagos = new Set(regs.filter(r => r.custo !== null && r.mat).map(r => r.mat + '|' + r.vinculo));
+  for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (r.tipo === 'folha' && r.custo === null && r.mat && pagos.has(r.mat + '|' + r.vinculo)) { regs.splice(i, 1); semValor--; } }
   /* com vários meses, cada vínculo entra só com o mês mais recente */
   const ultimo = {};
   for (const r of regs) if (r.comp) { const k = r.tipo + r.vinculo; if (!ultimo[k] || r.comp > ultimo[k]) ultimo[k] = r.comp; }
