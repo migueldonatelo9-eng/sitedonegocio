@@ -162,6 +162,20 @@ function fiscal(docs) {
   return achados;
 }
 
+/* pessoas sem repetição + quantidades dos totais por grupo; qualquer chave inexistente soma tudo */
+function agrupar(regs, chave) {
+  const mapa = new Map();
+  for (const r of regs) {
+    const k = r[chave] ?? 'Total';
+    const a = mapa.get(k) || { nome: k, prof: 0, custo: 0, comCusto: 0, pessoas: new Set() };
+    if (r.tipo === 'folha' && r.mat) { const id = r.mat + '|' + r.vinculo; if (!a.pessoas.has(id)) { a.pessoas.add(id); a.prof++; if (r.custo !== null) a.comCusto++; } }
+    else { a.prof += r.qtd; if (r.custo !== null) a.comCusto += r.qtd; }
+    a.custo += r.custo || 0;
+    mapa.set(k, a);
+  }
+  return [...mapa.values()].map(a => ({ nome: a.nome, prof: a.prof, custo: a.custo, medio: a.comCusto ? a.custo / a.comCusto : null })).sort((a, b) => b.prof - a.prof);
+}
+
 function consolidar(docs, op = {}) {
   const encargosPct = op.encargosPct || 0, soProf = op.soProf !== false;
   const avisos = [], regs = [], afast = [], vistos = new Set();
@@ -215,19 +229,7 @@ function consolidar(docs, op = {}) {
   const conferencia = usados.filter(r => r.tipo === 'unidades' && comFolha.has(r.vinculo));
   usados = usados.filter(r => !(r.tipo === 'unidades' && comFolha.has(r.vinculo)));
 
-  const agrupar = chave => {
-    const mapa = new Map();
-    for (const r of usados) {
-      const k = r[chave];
-      const a = mapa.get(k) || { nome: k, prof: 0, custo: 0, comCusto: 0, pessoas: new Set() };
-      if (r.tipo === 'folha' && r.mat) { if (!a.pessoas.has(r.mat)) { a.pessoas.add(r.mat); a.prof++; if (r.custo !== null) a.comCusto++; } }
-      else { a.prof += r.qtd; if (r.custo !== null) a.comCusto += r.qtd; }
-      a.custo += r.custo || 0;
-      mapa.set(k, a);
-    }
-    return [...mapa.values()].map(a => ({ nome: a.nome, prof: a.prof, custo: a.custo, medio: a.comCusto ? a.custo / a.comCusto : null })).sort((a, b) => b.prof - a.prof);
-  };
-  const porVinculo = agrupar('vinculo'), porUnidade = agrupar('unidade');
+  const porVinculo = agrupar(usados, 'vinculo'), porUnidade = agrupar(usados, 'unidade');
   const motivos = new Map();
   for (const a of afast) { const x = motivos.get(a.motivo) || { nome: a.motivo, casos: 0, dias: 0 }; x.casos++; x.dias += a.dias; motivos.set(a.motivo, x); }
 
@@ -245,11 +247,11 @@ function consolidar(docs, op = {}) {
   if (semVinculo) avisos.push(`${semVinculo} linha(s) sem vínculo identificado. Ajuste a coluna "Vínculo" na aba Arquivos.`);
   if (naoProf) avisos.push(`${naoProf} linha(s) de outros cargos ficaram fora (filtro "somente professores").`);
   if (totais) avisos.push(`${totais} linha(s) de total ou subtotal das planilhas foram ignoradas para não somar duas vezes.`);
-  if (usados.some(r => r.custo !== null) && !encargosPct && docs.some(d => d.tabelas.some(t => t.mapa && 'salario' in t.mapa && !('encargos' in t.mapa) && !('custo' in t.mapa))))
+  if (usados.some(r => r.custo !== null) && !encargosPct && docs.some(d => d.tabelas.some(t => (t.tipo === 'folha' || t.tipo === 'unidades') && 'salario' in t.mapa && !('encargos' in t.mapa) && !('custo' in t.mapa))))
     avisos.push('Há folha só com salário, sem encargos. Informe o percentual de encargos no Painel para o custo ficar completo.');
 
   return {
-    porVinculo, porUnidade, avisos,
+    porVinculo, porUnidade, avisos, registros: usados, todos: regs,
     afastamentos: [...motivos.values()].sort((a, b) => b.casos - a.casos),
     totalProf: porVinculo.reduce((a, v) => a + v.prof, 0),
     totalCusto: porVinculo.reduce((a, v) => a + v.custo, 0),
@@ -258,5 +260,5 @@ function consolidar(docs, op = {}) {
   };
 }
 
-g.Analise = { norm, num, campoDe, acharCabecalho, mapear, tipoDe, preparar, vinculoDe, competencia, fiscal, consolidar, CAMPOS, NOMES, TIPOS };
+g.Analise = { norm, num, campoDe, acharCabecalho, mapear, tipoDe, preparar, vinculoDe, competencia, fiscal, consolidar, agrupar, CAMPOS, NOMES, TIPOS };
 })(typeof module !== 'undefined' ? module.exports : window);

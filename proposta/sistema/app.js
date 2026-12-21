@@ -85,10 +85,8 @@ function blocos() {
 }
 
 function desenharPainel() {
-  $('painel').innerHTML = !docs.length ? vazio : `<div class="campos nao-imprimir">
-    <label class="c">Cargos considerados<select id="soProf"><option value="1"${op.soProf ? ' selected' : ''}>Somente professores (quando há coluna de cargo)</option><option value="0"${op.soProf ? '' : ' selected'}>Todos os cargos</option></select></label>
-    <label class="c">Encargos a somar sobre o salário, se a planilha não trouxer (%)<input type="number" id="enc" min="0" max="100" step="0.5" value="${op.encargosPct}"></label>
-  </div>${blocos()}`;
+  if (!docs.length) { $('painel').innerHTML = vazio; return; }
+  BI.desenhar($('painel'), { docs, R, op, cenario: cenario(), oculta: sensivel });
 }
 
 /* ---------- dados lidos (qualquer planilha, mesmo fora do tema) ---------- */
@@ -244,14 +242,15 @@ for (const ev of ['dragover', 'dragleave', 'drop']) document.addEventListener(ev
   if (ev === 'drop' && e.dataTransfer.files.length) { abrir('arquivos'); receber(e.dataTransfer.files); }
 });
 $('limpar').onclick = () => {
-  geracao++; docs = []; chaves.clear(); ocupado = false; fila = Promise.resolve();
+  geracao++; BI.limpar(); docs = []; chaves.clear(); ocupado = false; fila = Promise.resolve();
   Object.assign(sim, { sp: 0, sa: 0, ef: null, act: null, conv: null, contado: false, rcl: null, dtp: null });
   $('prog').textContent = ''; abrir('arquivos'); atualizar();
 };
 const alvo = s => { const [d, t, k] = s.split('.'); return [docs[d].tabelas[t], k]; };
 document.addEventListener('change', e => {
   const x = e.target, ds = x.dataset;
-  if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); }
+  if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); desenharPainel(); }
+  else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); }
   else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar(); }
   else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); }
   else if (ds.sim) { sim[ds.sim] = A.num(x.value); desenharSim(); }
@@ -273,7 +272,8 @@ document.addEventListener('click', e => {
   const x = e.target.closest('button');
   if (!x) return;
   const ds = x.dataset;
-  if (ds.rm) { if (ocupado) return; docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
+  if (ds.bi) { BI.clicar(ds.bi, ds.v); desenharPainel(); }
+  else if (ds.rm) { if (ocupado) return; docs.splice(+ds.rm, 1); chaves.clear(); atualizar(); }
   else if (ds.pag) { ver.pag += +ds.pag; desenharLinhas(); }
   else if (ds.fiscal) { sim[ds.fiscal] = +ds.v; desenharSim(); }
   else if (x.id === 'pdf') window.print();
