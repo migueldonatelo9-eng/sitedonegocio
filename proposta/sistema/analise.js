@@ -191,6 +191,29 @@ function agrupar(regs, chave) {
   return [...mapa.values()].map(a => ({ nome: a.nome, prof: a.prof, custo: a.custo, medio: a.comCusto ? a.custo / a.comCusto : null })).sort((a, b) => b.prof - a.prof);
 }
 
+/* o que identifica um documento é o que está dentro dele: nome, ordem das linhas e formato dos números não contam */
+function conteudo(doc) {
+  const celula = v => { const s = String(v ?? '').trim(); const n = /^(r\$)?\s*-?[\d.,]+\s*%?$/i.test(s) ? num(s) : null; return n === null ? norm(s) : String(n); };
+  const tabelas = (doc.tabelas || []).map(t => t.linhas.map(l => l.map(celula).join('|').replace(/\|+$/, '')).filter(Boolean).sort().join('\n')).filter(Boolean).sort();
+  const texto = tabelas.length ? '' : norm(doc.texto || '');
+  return tabelas.length || texto ? tabelas.join('\n#\n') + texto : '';
+}
+
+/* mês de referência do documento: nome do arquivo, da aba ou a coluna de competência */
+function referencia(doc) {
+  let m = competencia(doc.nome);
+  for (const t of doc.tabelas || []) {
+    m = m || competencia(t.nome);
+    if (t.mapa && 'competencia' in t.mapa) for (const l of t.linhas.slice(t.cabecalho + 1)) { const c = competencia(l[t.mapa.competencia]); if (c && (!m || c > m)) m = c; }
+  }
+  return m || '';
+}
+/* mesmo conteúdo só é o mesmo documento se os meses não forem diferentes */
+function mesmoDocumento(a, b) {
+  const x = conteudo(a), ma = referencia(a), mb = referencia(b);
+  return !!x && x === conteudo(b) && (!ma || !mb || ma === mb);
+}
+
 function consolidar(docs, op = {}) {
   const encargosPct = op.encargosPct || 0, soProf = op.soProf !== false;
   const avisos = [], regs = [], afast = [], vistos = new Set();
@@ -234,6 +257,19 @@ function consolidar(docs, op = {}) {
       regs.push({ tipo: t.tipo, vinculo, unidade: unidade || 'Não informada', cargo, qtd, custo, comp, mat: norm(mat), origem: d.nome });
     }
   }
+  /* a mesma linha de totais em dois documentos conta uma vez só; valores diferentes para o mesmo grupo geram aviso */
+  const linhaDe = new Map(), grupoDe = new Map(), conflitos = new Set();
+  let entreArquivos = 0;
+  for (let i = 0; i < regs.length; i++) {
+    const r = regs[i];
+    if (r.tipo !== 'unidades') continue;
+    const grupo = [r.vinculo, norm(r.unidade), norm(r.cargo), r.comp || ''].join('|'), linha = [grupo, r.qtd, r.custo].join('|');
+    const outra = linhaDe.get(linha);
+    if (outra !== undefined && outra !== r.origem) { if (r.custo === null) semValor--; if (r.vinculo === 'Não informado') semVinculo--; regs.splice(i--, 1); entreArquivos++; continue; }
+    linhaDe.set(linha, r.origem);
+    if (grupoDe.has(grupo) && grupoDe.get(grupo) !== r.origem) conflitos.add(`${r.unidade} (${r.vinculo})`);
+    grupoDe.set(grupo, r.origem);
+  }
   /* cadastro sem valor de quem já está na folha não conta de novo */
   const pagos = new Set(regs.filter(r => r.custo !== null && r.mat).map(r => r.mat + '|' + r.vinculo));
   for (let i = regs.length - 1; i >= 0; i--) { const r = regs[i]; if (r.tipo === 'folha' && r.custo === null && r.mat && pagos.has(r.mat + '|' + r.vinculo)) { regs.splice(i, 1); semValor--; } }
@@ -251,6 +287,8 @@ function consolidar(docs, op = {}) {
   const motivos = new Map();
   for (const a of afast) { const x = motivos.get(a.motivo) || { nome: a.motivo, casos: 0, dias: 0 }; x.casos++; x.dias += a.dias; motivos.set(a.motivo, x); }
 
+  if (entreArquivos) avisos.push(`${entreArquivos} linha(s) de totais iguais em mais de um arquivo foram contadas uma vez só.`);
+  if (conflitos.size) avisos.push(`Atenção: ${[...conflitos].slice(0, 5).join(', ')}${conflitos.size > 5 ? ' e outros' : ''} aparece(m) em mais de um arquivo com valores diferentes, e os dois foram somados. Se um arquivo substitui o outro, o administrador precisa remover o antigo.`);
   if (antigos) avisos.push(`${antigos} linha(s) de meses anteriores ficaram fora do total: cada vínculo usa só o mês mais recente.`);
   if (repetidas) avisos.push(`${repetidas} linha(s) repetidas (mesma pessoa, mês e valor) foram contadas uma vez só.`);
   if (conferencia.length) {
@@ -278,5 +316,5 @@ function consolidar(docs, op = {}) {
   };
 }
 
-g.Analise = { norm, num, campoDe, acharCabecalho, mapear, tipoDe, preparar, vinculoDe, competencia, fiscal, consolidar, agrupar, CAMPOS, NOMES, TIPOS };
+g.Analise = { norm, num, campoDe, acharCabecalho, mapear, tipoDe, preparar, vinculoDe, competencia, fiscal, consolidar, conteudo, referencia, mesmoDocumento, agrupar, CAMPOS, NOMES, TIPOS };
 })(typeof module !== 'undefined' ? module.exports : window);

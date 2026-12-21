@@ -45,15 +45,22 @@ function receber(arquivos) {
             if (d.erro) { docs.push(d); continue; }
             aviso('salvando na base');
             const limpo = await Nuvem.proteger(d, base_.sal);
-            limpo.id = await Nuvem.hex(k + '|' + d.nome);
+            const marca = A.conteudo(limpo);
+            const igual = docs.find(x => x.id && A.mesmoDocumento(x, limpo));
+            if (igual) { docs.push({ nome: d.nome, tabelas: [], notas: [], erro: `Este conteúdo já está na base (arquivo "${igual.nome}"): não foi somado de novo.` }); continue; }
+            limpo.id = await Nuvem.hex(marca ? marca + A.referencia(limpo) : k);
             const mesmoNome = docs.some(x => x.id && x.nome === d.nome && x.id !== limpo.id);
             const r = await Nuvem.pedir('adicionar', { doc: limpo });
-            if (r.repetido) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Este arquivo já está na base: não foi somado de novo.' });
+            if (r.repetido) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Este conteúdo já está na base: não foi somado de novo.' });
             else if (mesmoNome) docs.push({ nome: d.nome, tabelas: [], notas: [], erro: 'Já havia um arquivo com este nome e conteúdo diferente. Os dois ficaram na base: se o novo substitui o antigo, peça ao admin para remover o antigo.' });
+            if (!r.repetido) docs.push(limpo);
           }
           await sincronizar();
           await publicar();
-        } else docs.push(...novos);
+        } else for (const d of novos) {
+          const igual = !d.erro && docs.find(x => !x.erro && A.mesmoDocumento(x, d));
+          docs.push(igual ? { nome: d.nome, tabelas: [], notas: [], erro: `Mesmo conteúdo de "${igual.nome}": não foi somado de novo.` } : d);
+        }
       } catch (e) {
         docs.push({ nome: f.name, tabelas: [], notas: [], erro: e.message || 'Falha na leitura.' });
       }
@@ -68,7 +75,10 @@ function receber(arquivos) {
 }
 
 function desenharArquivos() {
-  $('lista').innerHTML = docs.map((d, di) => `<div class="caixa">
+  const ordem = docs.map((d, di) => ({ d, di, mes: d.erro ? '' : A.referencia(d) }))
+    .sort((a, b) => !!b.d.erro - !!a.d.erro || b.mes.localeCompare(a.mes) || String(b.d.data || '').localeCompare(String(a.d.data || '')));
+  $('lista').innerHTML = ordem.map(({ d, di, mes }) => `<div class="caixa">
+    ${d.erro ? '' : `<p class="mut">${mes ? 'Referência: ' + mes.slice(5) + '/' + mes.slice(0, 4) : 'Sem mês de referência'}</p>`}
     <h3>${esc(d.nome)} ${ehAdmin() || !d.id ? `<button class="btn d sm" data-rm="${di}">${d.id || !base_ ? 'Remover' : 'Fechar aviso'}</button>` : ''}</h3>
     ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} por ${esc(d.por || '')}</p>` : ''}
     ${d.erro ? `<p class="erro">${esc(d.erro)}</p>` : ''}
