@@ -70,7 +70,7 @@ function receber(arquivos) {
 function desenharArquivos() {
   $('lista').innerHTML = docs.map((d, di) => `<div class="caixa">
     <h3>${esc(d.nome)} ${ehAdmin() || !d.id ? `<button class="btn d sm" data-rm="${di}">${d.id || !base_ ? 'Remover' : 'Fechar aviso'}</button>` : ''}</h3>
-    ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} por ${d.por === 'admin' ? 'administrador' : 'operador'}</p>` : ''}
+    ${d.data ? `<p class="mut">Salvo em ${new Date(d.data).toLocaleString('pt-BR')} por ${esc(d.por || '')}</p>` : ''}
     ${d.erro ? `<p class="erro">${esc(d.erro)}</p>` : ''}
     ${(d.notas || []).map(n => `<div class="nota">${esc(n)}</div>`).join('')}
     ${!d.erro && !d.tabelas.length ? `<p class="mut">${d.texto?.trim() ? 'Texto lido (' + nf(d.texto.length) + ' caracteres), sem tabela. Valores fiscais citados no texto aparecem no Simulador.' : 'Nada legível encontrado neste arquivo.'}</p>` : ''}
@@ -296,7 +296,7 @@ async function exportar() {
 }
 
 /* ---------- ligação ---------- */
-const DESENHOS = { geral: desenharGeral, arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
+const DESENHOS = { usuarios: () => desenharUsuarios().catch(e => { $('usuarios').textContent = e.message; }), geral: desenharGeral, arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
 let aba = 'geral', publico = false;
 function atualizar() {
   R = A.consolidar(docs, op);
@@ -332,7 +332,8 @@ $('limpar').onclick = async () => {
 const alvo = s => { const [d, t, k] = s.split('.'); return [docs[d].tabelas[t], k]; };
 document.addEventListener('change', e => {
   const x = e.target, ds = x.dataset;
-  if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); aba === 'geral' ? desenharGeralBI(fonte()) : desenharPainel(); }
+  if (ds.conta) mudarConta({ id: ds.conta, papel: x.value });
+  else if (ds.filtro || ds.meu) { BI.escolher(ds, x.value); aba === 'geral' ? desenharGeralBI(fonte()) : desenharPainel(); }
   else if (ds.tipo) { alvo(ds.tipo)[0].tipo = x.value; atualizar(); guardar(ds.tipo); }
   else if (ds.mapa) { const [t, k] = alvo(ds.mapa); if (x.value === '') delete t.mapa[k]; else t.mapa[k] = +x.value; t.tipo = A.tipoDe(t.mapa); atualizar(); guardar(ds.mapa);  }
   else if (ds.cab) { const t = alvo(ds.cab)[0]; t.cabecalho = Math.min(Math.max(+x.value - 1, -1), t.linhas.length - 1); delete t.mapa; delete t.tipo; A.preparar(t); atualizar(); guardar(ds.cab); }
@@ -361,7 +362,9 @@ document.addEventListener('click', e => {
   const x = e.target.closest('button');
   if (!x) return;
   const ds = x.dataset;
-  if (ds.modelo) baixarModelo(ds.modelo);
+  if (ds.nova) { const nova = prompt('Nova senha para esta conta (mínimo 8 caracteres):'); if (nova) mudarConta({ id: ds.nova, nova }); }
+  else if (ds.excluir) { if (confirm('Excluir a conta de ' + ds.quem + '?')) mudarConta({ id: ds.excluir, remover: true }); }
+  else if (ds.modelo) baixarModelo(ds.modelo);
   else if (ds.bi) { BI.clicar(ds.bi, ds.v); aba === 'geral' ? desenharGeralBI(fonte()) : desenharPainel(); }
   else if (ds.rm) {
     if (ocupado) return;
@@ -418,23 +421,51 @@ async function sincronizar() {
   const n = j.docs.length;
   $('contagem').textContent = `${n} documento(s) na base · atualizado às ${new Date().toLocaleTimeString('pt-BR')}`;
 }
-function porta(estado) {
-  const novo = !estado.pronto;
+const PAPEIS = { pendente: 'Aguardando liberação', leitor: 'Leitor (só o painel)', operador: 'Operador (envia documentos)', admin: 'Administrador' };
+function porta(estado, modo = estado.pronto ? 'entrar' : 'configurar') {
+  const campo = (rotulo, nome, tipo, extra = '') => `<label class="c">${rotulo}<input type="${tipo}" name="${nome}" required ${extra}></label>`;
+  const conta = modo !== 'entrar';
   $('porta').hidden = false;
-  $('porta').innerHTML = `<form class="caixa" id="formPorta"><h3>${novo ? 'Primeiro acesso: criar as senhas' : 'Entrar no sistema'}</h3>
-    ${novo ? `<label class="c">Código de instalação<input type="password" name="codigo" required autocomplete="off"></label>
-      <label class="c">Senha do administrador (pode apagar)<input type="password" name="admin" minlength="8" required autocomplete="new-password"></label>
-      <label class="c">Senha do operador (adiciona documentos)<input type="password" name="equipe" minlength="8" required autocomplete="new-password"></label>`
-    : '<label class="c">Senha<input type="password" name="senha" required autocomplete="current-password"></label>'}
-    <p class="erro" id="erroPorta" role="alert"></p><button class="btn">${novo ? 'Criar senhas' : 'Entrar'}</button><button type="button" class="btn d" id="fechar">Voltar ao painel</button></form>`;
-  $('fechar').onclick = () => { $('porta').hidden = true; };
+  $('porta').innerHTML = `<form class="caixa" id="formPorta"><h3>${{ configurar: 'Primeiro acesso: cadastro do administrador', cadastrar: 'Criar minha conta', entrar: 'Entrar no sistema' }[modo]}</h3>
+    ${modo === 'configurar' ? campo('Código de instalação', 'codigo', 'password', 'autocomplete="off"') : ''}
+    ${conta ? campo('Nome completo', 'nome', 'text', 'minlength="3" maxlength="80" autocomplete="name"') : ''}
+    ${campo('E-mail', 'email', 'email', 'maxlength="120" autocomplete="username"')}
+    ${campo(conta ? 'Senha (mínimo 8 caracteres)' : 'Senha', 'senha', 'password', conta ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"')}
+    <p class="erro" id="erroPorta" role="alert"></p>
+    <button class="btn">${{ configurar: 'Cadastrar', cadastrar: 'Enviar cadastro', entrar: 'Entrar' }[modo]}</button>
+    ${modo === 'configurar' ? '' : `<button type="button" class="btn d" id="troca">${modo === 'entrar' ? 'Não tenho conta: cadastrar' : 'Já tenho conta: entrar'}</button>`}</form>`;
+  if ($('troca')) $('troca').onclick = () => porta(estado, modo === 'entrar' ? 'cadastrar' : 'entrar');
   $('formPorta').onsubmit = async e => {
     e.preventDefault();
-    try { await Nuvem.pedir(novo ? 'configurar' : 'entrar', Object.fromEntries(new FormData(e.target))); $('porta').hidden = true; await ligar(); }
-    catch (err) { $('erroPorta').textContent = err.message; }
+    const dados = Object.fromEntries(new FormData(e.target));
+    try {
+      await Nuvem.pedir(modo, dados);
+      if (modo === 'cadastrar') {
+        $('formPorta').innerHTML = '<h3>Cadastro enviado</h3><p>Assim que o administrador liberar, entre com seu e-mail e senha.</p><button type="button" class="btn" id="troca">Entrar</button>';
+        $('troca').onclick = () => porta(estado, 'entrar');
+        return;
+      }
+      $('porta').hidden = true; await ligar();
+    } catch (err) { $('erroPorta').textContent = err.message; }
   };
 }
-/* visitante: só o painel aberto, sem senha */
+
+/* ---------- contas (admin) ---------- */
+async function desenharUsuarios() {
+  const { usuarios } = await Nuvem.pedir('usuarios');
+  const espera = usuarios.filter(u => u.papel === 'pendente').length;
+  usuarios.sort((a, b) => (b.papel === 'pendente') - (a.papel === 'pendente') || a.nome.localeCompare(b.nome, 'pt-BR'));
+  $('usuarios').innerHTML = `<h2>Contas</h2><p class="mut">${espera ? espera + ' cadastro(s) esperando liberação. Libere somente quem você conhece: o sistema não confirma o e-mail.' : 'Nenhum cadastro esperando.'}</p>
+    ${usuarios.map(u => `<div class="caixa"><h3>${esc(u.nome)}</h3><p class="mut">${esc(u.email)} · cadastro em ${new Date(u.data).toLocaleDateString('pt-BR')}</p>
+      ${u.id === base_.id ? '<p>Sua conta (administrador)</p>' : `<div class="campos"><label class="c">Perfil<select data-conta="${u.id}">${Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}"${u.papel === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label></div>
+      <p class="linha"><button class="btn d sm" data-nova="${u.id}">Definir nova senha</button><button class="btn d sm" data-excluir="${u.id}" data-quem="${esc(u.nome)}">Excluir conta</button></p>`}</div>`).join('')}`;
+}
+async function mudarConta(corpo) {
+  try { await Nuvem.pedir('usuario', corpo); } catch (e) { alert(e.message); }
+  await desenharUsuarios();
+}
+
+/* leitor: só o painel publicado, sem os documentos */
 async function carregarPublico() {
   const j = await Nuvem.pedir('painel');
   const mudou = (j.painel?.data || null) !== (publicado?.data || null);
@@ -445,39 +476,41 @@ async function ligar() {
   let e;
   try { e = await Nuvem.pedir('estado'); }
   catch { $('selo').textContent = 'Modo local: nada é salvo, os dados somem ao fechar a página'; return; }
-  if (!e.papel) {
-    publico = true;
-    $('selo').textContent = 'Painel aberto: mostra somente totais';
-    $('operar').hidden = false; $('limpar').hidden = true; $('abas').hidden = true;
-    $('operar').onclick = () => porta(e);
+  if (!e.papel) return porta(e);
+  $('porta').hidden = true;
+  $('quem').textContent = e.nome;
+  $('quem').hidden = $('sair').hidden = $('senhas').hidden = false;
+  publico = e.papel === 'leitor';
+  $('limpar').hidden = e.papel !== 'admin';
+  $('abas').hidden = publico;
+  $('abaUsuarios').hidden = e.papel !== 'admin';
+  $('exemplo').hidden = true;
+  base_ = { papel: e.papel, sal: e.sal, versao: e.versao, id: e.id };
+  if (publico) {
+    $('selo').textContent = 'Acesso de leitura: painel com os totais';
     await carregarPublico();
     desenharGeral();
     return;
   }
-  publico = false;
-  base_ = { papel: e.papel, sal: e.sal, versao: e.versao };
-  $('porta').hidden = true; $('operar').hidden = true; $('abas').hidden = false;
   $('selo').textContent = 'Arquivos lidos no seu computador; na base ficam só os dados, sem nomes nem matrículas';
-  $('quem').textContent = e.papel === 'admin' ? 'Administrador' : 'Operador';
-  $('quem').hidden = $('sair').hidden = false;
-  $('senhas').hidden = $('limpar').hidden = e.papel !== 'admin';
-  $('exemplo').hidden = true;
   await sincronizar();
   await publicar();
 }
 $('sair').onclick = async () => { try { await Nuvem.pedir('sair', {}); } finally { location.reload(); } };
 $('senhas').onclick = async () => {
-  const papel = confirm('OK: trocar a senha do OPERADOR.\nCancelar: trocar a senha do ADMIN.') ? 'equipe' : 'admin';
-  const nova = prompt('Nova senha (mínimo 8 caracteres) para ' + papel + ':');
-  if (nova) try { await Nuvem.pedir('senha', { papel, nova }); alert('Senha trocada.'); } catch (e) { alert(e.message); }
+  const atual = prompt('Sua senha atual:');
+  if (!atual) return;
+  const nova = prompt('Nova senha (mínimo 8 caracteres):');
+  if (nova) try { await Nuvem.pedir('senha', { atual, nova }); alert('Senha trocada.'); } catch (e) { alert(e.message); }
 };
 setInterval(async () => {
   if (document.hidden || /INPUT|SELECT/.test(document.activeElement?.tagName)) return;
-  if (publico) { carregarPublico().catch(() => {}); return; }
   if (!base_ || ocupado) return;
   try {
     const e = await Nuvem.pedir('estado');
-    if (!e.papel) location.reload(); else if (e.versao !== base_.versao) await sincronizar();
+    if (e.papel !== base_.papel) return location.reload();
+    if (publico) await carregarPublico();
+    else if (e.versao !== base_.versao) await sincronizar();
   } catch { /* sem rede agora: tenta de novo depois */ }
 }, 20000);
 

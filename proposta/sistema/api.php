@@ -1,5 +1,6 @@
 <?php
-/* Base compartilhada: a equipe adiciona e consulta; só o admin apaga ou ajusta. */
+/* Base compartilhada com cadastro e login. Cada cadastro espera o admin liberar.
+   Leitor vê o painel; operador também envia documentos; só o admin apaga, ajusta e libera contas. */
 declare(strict_types=1);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -29,31 +30,44 @@ function gravar(string $f, $v): void {
 
 $D = pasta();
 $cfg = ler("$D/config.php");
+$usuarios = fn(): array => array_values((array)(ler("$D/usuarios.php") ?? []));
+$achar = function (string $campo, string $v) use ($usuarios) { foreach ($usuarios() as $u) if ($u->$campo === $v) return $u; return null; };
+$temAdmin = fn(): bool => (bool)array_filter($usuarios(), fn($u) => $u->papel === 'admin');
 ini_set('session.gc_maxlifetime', '28800');
 session_save_path("$D/sessoes");
 session_name('ep');
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS']), 'path' => '/']);
 session_start();
-$papel = $_SESSION['papel'] ?? null;
-/* trocar a senha derruba quem entrou com a antiga */
-if ($papel && ($_SESSION['marca'] ?? '') !== substr((string)($cfg->{$papel} ?? ''), -16)) { $_SESSION = []; $papel = null; }
+/* papel é relido a cada pedido: remover, rebaixar ou trocar a senha vale na hora */
+$eu = isset($_SESSION['uid']) ? $achar('id', $_SESSION['uid']) : null;
+if ($eu && (($_SESSION['marca'] ?? '') !== substr($eu->hash, -16) || $eu->papel === 'pendente')) $eu = null;
+if (!$eu) $_SESSION = [];
+$papel = $eu->papel ?? null;
+$opera = in_array($papel, ['admin', 'operador'], true);
 
 $a = $_GET['a'] ?? 'estado';
 $versao = (int)(ler("$D/versao.php") ?? 0);
 if ($a === 'estado') {
-    echo json_encode(['pronto' => (bool)$cfg, 'papel' => $papel, 'versao' => $versao, 'sal' => $papel ? $cfg->sal : null]);
+    echo json_encode(['pronto' => $temAdmin(), 'papel' => $papel, 'nome' => $eu->nome ?? null, 'id' => $eu->id ?? null,
+        'versao' => $papel ? $versao : 0, 'sal' => $opera ? $cfg->sal : null], JSON_UNESCAPED_UNICODE);
     exit;
 }
-/* aberto a qualquer pessoa: somente os totais publicados pelo operador */
 if ($a === 'painel') {
+    if (!$papel) falha(401, 'Entre com seu e-mail e senha.');
     echo json_encode(['painel' => ler("$D/painel.php")], JSON_UNESCAPED_UNICODE);
     exit;
 }
 if ($a === 'lista') {
-    if (!$papel) falha(401, 'Entre com a senha.');
+    if (!$papel) falha(401, 'Entre com seu e-mail e senha.');
+    if (!$opera) falha(403, 'Seu acesso é somente ao painel.');
     $docs = array_values(array_filter(array_map('ler', glob("$D/docs/*.php") ?: [])));
     usort($docs, fn($x, $y) => strcmp($x->data, $y->data));
     echo json_encode(['versao' => $versao, 'docs' => $docs], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+if ($a === 'usuarios') {
+    if ($papel !== 'admin') falha(403, 'Só o administrador pode fazer isso.');
+    echo json_encode(['usuarios' => array_map(fn($u) => ['id' => $u->id, 'nome' => $u->nome, 'email' => $u->email, 'papel' => $u->papel, 'data' => $u->data], $usuarios())], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -68,34 +82,67 @@ $versao = (int)(ler("$D/versao.php") ?? 0);
 $mudou = function () use ($D, &$versao) { gravar("$D/versao.php", ++$versao); };
 $senhaOk = fn($s) => is_string($s) && strlen($s) >= 8 && strlen($s) <= 200;
 
-/* no máximo 8 senhas erradas por endereço a cada 15 minutos */
+/* no máximo 8 senhas erradas (ou 5 cadastros) por endereço a cada 15 minutos */
 $ip = hash('sha256', $_SERVER['REMOTE_ADDR'] ?? '');
-$tent = (array)(ler("$D/tentativas.php") ?? []);
-$minhas = array_values(array_filter((array)($tent[$ip] ?? []), fn($t) => $t > time() - 900));
-$errou = function (string $m) use ($D, &$tent, $ip, &$minhas) { $minhas[] = time(); $tent[$ip] = $minhas; gravar("$D/tentativas.php", $tent); falha(401, $m); };
-$entrar = function (string $p, $cfg) { session_regenerate_id(true); $_SESSION['papel'] = $p; $_SESSION['marca'] = substr($cfg->$p, -16); };
-
-if (in_array($a, ['configurar', 'entrar'], true) && count($minhas) >= 8) falha(429, 'Muitas tentativas. Aguarde 15 minutos.');
+$contar = function (string $chave, bool $somar) use ($D) {
+    $t = (array)(ler("$D/tentativas.php") ?? []);
+    $m = array_values(array_filter((array)($t[$chave] ?? []), fn($x) => $x > time() - 900));
+    if ($somar) { $m[] = time(); $t[$chave] = $m; gravar("$D/tentativas.php", $t); }
+    return count($m);
+};
+$errou = function (string $msg) use ($contar, $ip) { $contar($ip, true); falha(401, $msg); };
+$salvarUsuarios = fn(array $l) => gravar("$D/usuarios.php", array_values($l));
+$entrar = function ($u) { session_regenerate_id(true); $_SESSION['uid'] = $u->id; $_SESSION['marca'] = substr($u->hash, -16); };
+$nova = function (string $papel) use ($corpo, $senhaOk, $usuarios) {
+    $nome = trim((string)($corpo->nome ?? ''));
+    $email = strtolower(trim((string)($corpo->email ?? '')));
+    if (mb_strlen($nome) < 3 || mb_strlen($nome) > 80) falha(400, 'Informe seu nome completo.');
+    if (strlen($email) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) falha(400, 'E-mail inválido.');
+    if (!$senhaOk($corpo->senha ?? null)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
+    foreach ($usuarios() as $u) if ($u->email === $email) falha(409, 'Este e-mail já tem cadastro.');
+    return (object)['id' => bin2hex(random_bytes(8)), 'nome' => $nome, 'email' => $email, 'papel' => $papel,
+        'hash' => password_hash($corpo->senha, PASSWORD_DEFAULT), 'data' => gmdate('c')];
+};
 
 if ($a === 'configurar') {
-    if ($cfg) falha(409, 'As senhas já foram criadas.');
+    if ($temAdmin()) falha(409, 'O administrador já foi cadastrado.');
+    if ($contar($ip, false) >= 8) falha(429, 'Muitas tentativas. Aguarde 15 minutos.');
     $codigo = is_file(__DIR__ . '/setup-codigo.php') ? (string)(include __DIR__ . '/setup-codigo.php') : '';
-    if ($codigo === '' || !hash_equals($codigo, (string)($corpo->codigo ?? ''))) $errou('Código de instalação incorreto.');
-    if (!$senhaOk($corpo->admin ?? null) || !$senhaOk($corpo->equipe ?? null)) falha(400, 'As senhas precisam ter pelo menos 8 caracteres.');
-    if ($corpo->admin === $corpo->equipe) falha(400, 'A senha do operador precisa ser diferente da senha do admin.');
-    $cfg = (object)['admin' => password_hash($corpo->admin, PASSWORD_DEFAULT), 'equipe' => password_hash($corpo->equipe, PASSWORD_DEFAULT), 'sal' => bin2hex(random_bytes(16))];
-    gravar("$D/config.php", $cfg);
-    $entrar('admin', $cfg);
+    if ($codigo === '' || !hash_equals($codigo, trim((string)($corpo->codigo ?? '')))) $errou('Código de instalação incorreto.');
+    $u = $nova('admin');
+    if (!$cfg) gravar("$D/config.php", ['sal' => bin2hex(random_bytes(16))]);
+    $salvarUsuarios([...$usuarios(), $u]);
+    $entrar($u);
+    echo json_encode(['ok' => true]); exit;
+}
+if ($a === 'cadastrar') {
+    if ($contar("c$ip", false) >= 5) falha(429, 'Muitos cadastros deste endereço. Aguarde 15 minutos.');
+    if (count(array_filter($usuarios(), fn($u) => $u->papel === 'pendente')) >= 100) falha(429, 'Há cadastros demais esperando. Fale com o administrador.');
+    $u = $nova('pendente');
+    $contar("c$ip", true);
+    $salvarUsuarios([...$usuarios(), $u]);
     echo json_encode(['ok' => true]); exit;
 }
 if ($a === 'entrar') {
-    $s = (string)($corpo->senha ?? '');
-    foreach (['admin', 'equipe'] as $p)
-        if ($cfg && password_verify($s, $cfg->$p)) { $entrar($p, $cfg); echo json_encode(['ok' => true]); exit; }
-    $errou('Senha incorreta.');
+    if ($contar($ip, false) >= 8) falha(429, 'Muitas tentativas. Aguarde 15 minutos.');
+    $u = $achar('email', strtolower(trim((string)($corpo->email ?? ''))));
+    if (!$u || !password_verify((string)($corpo->senha ?? ''), $u->hash)) $errou('E-mail ou senha incorretos.');
+    if ($u->papel === 'pendente') falha(403, 'Seu cadastro ainda espera a liberação do administrador.');
+    $entrar($u);
+    echo json_encode(['ok' => true]); exit;
 }
 if ($a === 'sair') { $_SESSION = []; session_destroy(); echo json_encode(['ok' => true]); exit; }
-if (!$papel) falha(401, 'Entre com a senha.');
+if (!$papel) falha(401, 'Entre com seu e-mail e senha.');
+
+if ($a === 'senha') {
+    if (!password_verify((string)($corpo->atual ?? ''), $eu->hash)) $errou('A senha atual está incorreta.');
+    if (!$senhaOk($corpo->nova ?? null)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
+    $l = $usuarios();
+    foreach ($l as $u) if ($u->id === $eu->id) { $u->hash = password_hash($corpo->nova, PASSWORD_DEFAULT); $_SESSION['marca'] = substr($u->hash, -16); }
+    $salvarUsuarios($l);
+    echo json_encode(['ok' => true]); exit;
+}
+if (!$opera) falha(403, 'Seu acesso é somente ao painel.');
 
 if ($a === 'adicionar') {
     $d = $corpo->doc ?? null;
@@ -103,7 +150,7 @@ if ($a === 'adicionar') {
     $f = "$D/docs/{$d->id}.php";
     if (is_file($f)) { echo json_encode(['repetido' => true, 'versao' => $versao]); exit; }
     gravar($f, ['id' => $d->id, 'nome' => substr((string)($d->nome ?? 'documento'), 0, 300), 'tabelas' => $d->tabelas, 'texto' => (string)($d->texto ?? ''),
-        'notas' => (array)($d->notas ?? []), 'data' => gmdate('c'), 'por' => $papel]);
+        'notas' => (array)($d->notas ?? []), 'data' => gmdate('c'), 'por' => $eu->nome]);
     $mudou();
     echo json_encode(['ok' => true, 'versao' => $versao]); exit;
 }
@@ -133,14 +180,21 @@ if ($a === 'remover' || $a === 'ajustar') {
 } elseif ($a === 'limpar') {
     foreach (glob("$D/docs/*.php") ?: [] as $f) $apagar($f);
     if (is_file("$D/painel.php")) $apagar("$D/painel.php");
-} elseif ($a === 'senha') {
-    $p = ($corpo->papel ?? '') === 'admin' ? 'admin' : 'equipe';
-    if (!$senhaOk($corpo->nova ?? null)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
-    $outro = $p === 'admin' ? 'equipe' : 'admin';
-    if (password_verify($corpo->nova, $cfg->$outro)) falha(400, 'Use senhas diferentes para admin e operador.');
-    $cfg->$p = password_hash($corpo->nova, PASSWORD_DEFAULT);
-    gravar("$D/config.php", $cfg);
-    if ($p === 'admin') $_SESSION['marca'] = substr($cfg->admin, -16);
+} elseif ($a === 'usuario') {
+    $id = (string)($corpo->id ?? ''); $l = $usuarios(); $i = null;
+    foreach ($l as $k => $u) if ($u->id === $id) $i = $k;
+    if ($i === null) falha(404, 'Conta não encontrada.');
+    if ($id === $eu->id) falha(400, 'Você não pode alterar a própria conta aqui.');
+    if (!empty($corpo->remover)) unset($l[$i]);
+    elseif (isset($corpo->papel)) {
+        if (!in_array($corpo->papel, ['pendente', 'leitor', 'operador', 'admin'], true)) falha(400, 'Perfil inválido.');
+        $l[$i]->papel = $corpo->papel;
+    } elseif (isset($corpo->nova)) {
+        if (!$senhaOk($corpo->nova)) falha(400, 'A senha precisa ter pelo menos 8 caracteres.');
+        $l[$i]->hash = password_hash($corpo->nova, PASSWORD_DEFAULT);
+    } else falha(400, 'Nada para alterar.');
+    $salvarUsuarios($l);
+    echo json_encode(['ok' => true]); exit;
 } else falha(404, 'Ação desconhecida.');
 $mudou();
 echo json_encode(['ok' => true, 'versao' => $versao]);
