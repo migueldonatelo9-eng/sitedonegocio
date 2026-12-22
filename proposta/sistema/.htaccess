@@ -1,0 +1,5 @@
+Options -Indexes
+AddType text/javascript .mjs
+<FilesMatch "^setup-codigo\.php$">
+  Require all denied
+</FilesMatch>
