@@ -150,6 +150,51 @@ async function pdf(buf, aviso, notas) {
   return { tabelas, texto };
 }
 
+/* XML: cada elemento repetido (o mais interno) vira uma linha, com atributos, níveis internos e dados dos níveis acima. */
+function tabelasXml(raiz) {
+  const filhos = el => [...el.children];
+  /* repetido = a mesma posição na árvore aparece mais de uma vez no arquivo, mesmo que sob pais diferentes */
+  const caminho = el => { const c = []; for (let p = el; p; p = p.parentElement) c.push(p.tagName); return c.join('/'); };
+  const listas = new Set();
+  for (const el of raiz.getElementsByTagName('*')) if (el.nextElementSibling && filhos(el.parentElement).some(x => x !== el && x.tagName === el.tagName)) listas.add(caminho(el));
+  const repetido = el => !!el.parentElement && (el.children.length > 0 || el.attributes.length > 0) && listas.has(caminho(el));
+  const todos = [raiz, ...raiz.getElementsByTagName('*')];
+  const comRegistro = new Set();
+  for (const el of todos) if (repetido(el)) for (let p = el.parentElement; p; p = p.parentElement) comRegistro.add(p);
+  const campos = (el, pai, out) => {
+    for (const at of el.attributes) if (!/^(xmlns|xsi)(:|$)/.test(at.name)) out.push([at.localName, pai, at.value.trim()]);
+    if (!el.children.length) { const t = el.textContent.trim(); if (t) out.push([el.localName, pai, t]); }
+    else for (const c of el.children) campos(c, el.localName, out);
+    return out;
+  };
+  const dinheiro = v => /^-?(\d{1,3}(\.\d{3})*,\d{1,2}|\d+[.,]\d{2})$/.test(v);
+  const grupos = new Map(), usados = new Set();
+  for (const el of todos) {
+    if (!repetido(el) || comRegistro.has(el)) continue;
+    const pares = campos(el, el.localName, []);
+    for (let p = el.parentElement, meu = el; p; meu = p, p = p.parentElement) {
+      const acima = [];
+      for (const at of p.attributes) if (!/^(xmlns|xsi)(:|$)/.test(at.name)) acima.push([at.localName, p.localName, at.value.trim()]);
+      for (const c of p.children) if (c !== meu && c.tagName !== meu.tagName && !repetido(c) && !comRegistro.has(c)) campos(c, p.localName, acima);
+      /* valor do registro de cima entra só na primeira linha, para não somar em dobro */
+      const ja = usados.has(p); usados.add(p);
+      pares.push(...acima.map(([n, pai, v]) => [/^(nome|descricao|descrição)$/i.test(n) ? pai : n, pai, ja && dinheiro(v) ? '' : v]));
+    }
+    const linha = new Map();
+    for (const [n, pai, v] of pares) {
+      let k = n, i = 2;
+      if (linha.has(k)) k = pai + '.' + n;
+      while (linha.has(k)) k = pai + '.' + n + ' ' + i++;
+      linha.set(k, v);
+    }
+    const g = grupos.get(el.localName) || []; g.push(linha); grupos.set(el.localName, g);
+  }
+  return [...grupos].filter(([, v]) => v.length > 1).map(([nome, v]) => {
+    const cols = [...new Set(v.flatMap(m => [...m.keys()]))];
+    return { nome, linhas: [cols, ...v.map(m => cols.map(c => m.get(c) ?? ''))] };
+  });
+}
+
 async function zipDe(buf) {
   await carregar('vendor/jszip.min.js');
   return JSZip.loadAsync(buf);
@@ -185,14 +230,8 @@ async function lerBuffer(nome, buf, aviso, nivel) {
     if (/urn:schemas-microsoft-com:office:spreadsheet/.test(t)) return um({ tabelas: await planilha(buf) });
     const doc = new DOMParser().parseFromString(t, 'application/xml');
     if (doc.querySelector('parsererror')) throw new Error('XML inválido.');
-    const grupos = new Map();
-    for (const el of doc.getElementsByTagName('*')) if (el.children.length && [...el.children].every(c => !c.children.length)) {
-      const g = grupos.get(el.tagName) || []; g.push(el); grupos.set(el.tagName, g);
-    }
-    const tabelas = [...grupos].filter(([, v]) => v.length > 1).map(([n, v]) => {
-      const cols = [...new Set(v.flatMap(el => [...el.children].map(c => c.tagName)))];
-      return { nome: n, linhas: [cols, ...v.map(el => cols.map(c => [...el.children].find(x => x.tagName === c)?.textContent.trim() ?? ''))] };
-    });
+    const tabelas = tabelasXml(doc.documentElement);
+    if (!tabelas.length) notas.push('Não encontrei registros repetidos neste XML: nada foi somado. Confira o arquivo ou envie em CSV.');
     return um({ tabelas, texto: doc.documentElement.textContent });
   }
   if (e === 'html' || e === 'htm') {
