@@ -66,6 +66,24 @@ $opera = in_array($papel, ['admin', 'operador'], true);
 
 $a = $_GET['a'] ?? 'estado';
 $versao = (int)(ler("$D/versao.php") ?? 0);
+/* No painel aberto, receita e despesa de pessoal são sempre as do Tesouro, mesmo que alguém tenha digitado outro valor no simulador. */
+function comOficial($p, $g) {
+    if (!isset($p->base, $g->rcl, $g->dtp) || $g->rcl <= 0) return $p;
+    $p->base->rcl = $g->rcl;
+    $p->base->dtp = $g->dtp;
+    $p->base->fonte = "Receita e despesa de pessoal: Tesouro Nacional (Siconfi), RGF do Poder Executivo de Criciúma, {$g->periodo}, 12 meses.";
+    $r = $g->dtp / $g->rcl;
+    foreach ($p->indicadores ?? [] as $i) {
+        if (($i->id ?? '') !== 'fiscal') continue;
+        foreach ($i->linhas ?? [] as $n => $l) {
+            if (!str_contains((string) ($l[0] ?? ''), '(LRF)')) continue;
+            $i->linhas[$n][1] = str_replace('.', ',', (string) round($r * 100, 1)) . '%';
+            $i->linhas[$n][3] = $r >= .54 ? 'Acima' : ($r >= .513 ? 'Prudencial' : ($r >= .486 ? 'Alerta' : 'Regular'));
+        }
+    }
+    return $p;
+}
+
 if ($a === 'estado') {
     echo json_encode(['pronto' => $temAdmin(), 'papel' => $papel, 'nome' => $eu->nome ?? null, 'id' => $eu->id ?? null,
         'versao' => $papel ? $versao : 0, 'sal' => $opera ? $cfg->sal : null], JSON_UNESCAPED_UNICODE);
@@ -85,7 +103,7 @@ if ($a === 'fiscal') {
 }
 if ($a === 'painel') {
     if (!$papel) falha(401, 'Entre com seu e-mail e senha.');
-    echo json_encode(['painel' => ler("$D/painel.php")], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['painel' => comOficial(ler("$D/painel.php"), ler("$D/fiscal.php"))], JSON_UNESCAPED_UNICODE);
     exit;
 }
 if ($a === 'lista') {
