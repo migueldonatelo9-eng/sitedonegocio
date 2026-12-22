@@ -1,5 +1,6 @@
 /* Quadro fixo "Plano TCE": notícia oficial do TCE/SC de 30/09/2026 e orçamento declarado ao Tesouro. */
-window.PLANO = (() => {
+Object.defineProperty(window, 'PLANO', { get: () => (window.ACOES ? `<div id="acoesGeral">${ACOES.resumo()}</div>` : '') + PLANO_TCE });
+const PLANO_TCE = (() => {
   const t = (cab, linhas) => `<div class="rolar"><table><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr>${linhas.map(l => `<tr>${l.map(c => `<td style="white-space:normal">${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
   return `<div class="caixa"><h3>Plano TCE: novo Plano de Ação em 180 dias</h3>
 <p class="mut">Processo PMO 24/00246569, Decisão n. 643/2026, publicada em 18/09/2026. Confirmar com a Procuradoria a data final da contagem.</p>
@@ -10,8 +11,8 @@ ${t(['Indicador', 'Dado', 'Referência'], [
   ['Afasc', '40 Centros de Educação Infantil e 1.016 professores', 'dados examinados no processo']])}
 <h3 style="margin-top:14px">O que o novo plano precisa ter</h3>
 ${t(['Exigência', 'No sistema', 'O que falta'], [
-  ['Cronograma e metas', 'Curva de substituição', 'Quantitativos e custos'],
-  ['Responsáveis e monitoramento', 'Ainda não há', 'Definição da Secretaria'],
+  ['Cronograma e metas', 'Plano de Ação e curva de substituição', 'Prazos, metas e quantitativos'],
+  ['Responsáveis e monitoramento', 'Plano de Ação', 'Definição da Secretaria'],
   ['Demanda de profissionais e estrutura permanente', 'Déficit e aluno por profissional', 'Turmas e quadro de cargos'],
   ['Criação de cargos e concursos', 'Simulação de custo e efeito na LRF', 'Folha e quadro de cargos'],
   ['Reavaliação da parceria com a Afasc', 'Comparativo de custo', 'Dados da Afasc'],

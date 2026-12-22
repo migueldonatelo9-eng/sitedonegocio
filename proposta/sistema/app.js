@@ -324,7 +324,7 @@ async function exportar() {
 }
 
 /* ---------- ligação ---------- */
-const DESENHOS = { usuarios: () => desenharUsuarios().catch(e => { $('usuarios').textContent = e.message; }), geral: desenharGeral, arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
+const DESENHOS = { acoes: () => ACOES.desenhar(), usuarios: () => desenharUsuarios().catch(e => { $('usuarios').textContent = e.message; }), geral: desenharGeral, arquivos: desenharArquivos, painel: desenharPainel, indicadores: desenharInd, dados: desenharDados, simulador: desenharSim, relatorio: desenharRel };
 let aba = 'geral', publico = false;
 function atualizar() {
   R = A.consolidar(docs, op);

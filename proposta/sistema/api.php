@@ -101,6 +101,10 @@ if ($a === 'fiscal') {
     echo json_encode(['fiscal' => isset($g->rcl) ? $g : null], JSON_UNESCAPED_UNICODE);
     exit;
 }
+if ($a === 'acoes') {
+    echo json_encode(['acoes' => ler("$D/acoes.php")], JSON_UNESCAPED_UNICODE);
+    exit;
+}
 if ($a === 'painel') {
     if (!$papel) falha(401, 'Entre com seu e-mail e senha.');
     echo json_encode(['painel' => comOficial(ler("$D/painel.php"), ler("$D/fiscal.php"))], JSON_UNESCAPED_UNICODE);
@@ -202,6 +206,25 @@ if ($a === 'adicionar') {
         'notas' => (array)($d->notas ?? []), 'data' => gmdate('c'), 'por' => $eu->nome]);
     $mudou();
     echo json_encode(['ok' => true, 'versao' => $versao]); exit;
+}
+
+if ($a === 'salvaracoes') {
+    $atual = ler("$D/acoes.php");
+    if (($atual->data ?? null) !== ($corpo->base ?? null)) falha(409, 'Outra pessoa salvou o plano. Copie o que mudou, atualize a página e salve de novo.');
+    if (!is_array($corpo->itens ?? null) || count($corpo->itens) > 100) falha(400, 'Plano inválido.');
+    $itens = [];
+    foreach ($corpo->itens as $i) {
+        $n = [];
+        foreach (['id', 'acao', 'meta', 'prazo', 'resp', 'sit', 'obs'] as $k) $n[$k] = mb_substr(trim((string)($i->$k ?? '')), 0, 300);
+        $itens[] = $n;
+    }
+    /* mesma regra dos documentos: só o administrador apaga */
+    $antes = array_map(fn($x) => $x->id, $atual->itens ?? []);
+    if ($papel !== 'admin' && array_diff($antes, array_column($itens, 'id'))) falha(403, 'Só o administrador pode remover ações.');
+    if ($atual) gravar("$D/lixeira/acoes-" . time() . '.php', $atual);
+    $novo = ['itens' => $itens, 'data' => gmdate('Y-m-d\\TH:i:s') . substr((string)microtime(), 1, 4) . 'Z', 'por' => $papel];
+    gravar("$D/acoes.php", $novo);
+    echo json_encode(['acoes' => $novo], JSON_UNESCAPED_UNICODE); exit;
 }
 
 if ($a === 'publicar') {
