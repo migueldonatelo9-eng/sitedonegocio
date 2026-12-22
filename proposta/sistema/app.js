@@ -278,9 +278,9 @@ const resumoAtual = () => {
 const fonte = () => publico ? publicado : resumoAtual();
 function desenharGeral() {
   const p = fonte(), el = $('geral');
-  if (!p) { el.innerHTML = '<div class="caixa">Ainda não há dados publicados. Assim que o operador adicionar os documentos, os painéis aparecem aqui.</div>'; return; }
+  if (!p) { el.innerHTML = (window.PLANO || '') + '<div class="caixa">Ainda não há dados publicados. Assim que o operador adicionar os documentos, os painéis aparecem aqui.</div>'; return; }
   const b = p.base, nAct = b.nAct, nConv = b.nConv;
-  el.innerHTML = `${p.data ? `<p class="mut">Atualizado em ${new Date(p.data).toLocaleString('pt-BR')}</p>` : ''}
+  el.innerHTML = `${window.PLANO || ''}${p.data ? `<p class="mut">Atualizado em ${new Date(p.data).toLocaleString('pt-BR')}</p>` : ''}
     <h2>Simulador</h2><div class="duas"><div class="caixa">
       <label class="c">Conveniados assumidos pela Prefeitura: <b id="gvp">${sim.sp}% de ${nf(nConv)}</b><input type="range" id="gsp" min="0" max="100" value="${sim.sp}"></label>
       <label class="c">ACTs trocados por efetivos: <b id="gva">${sim.sa}% de ${nf(nAct)}</b><input type="range" id="gsa" min="0" max="100" value="${sim.sa}"></label>
